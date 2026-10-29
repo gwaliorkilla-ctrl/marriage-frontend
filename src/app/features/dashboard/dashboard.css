@@ -1,0 +1,38 @@
+.transition-all {
+  transition: all 0.2s ease-in-out;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* Service Selection Cards */
+.service-pill-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s ease;
+}
+
+.service-pill-card:hover {
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.service-pill-card.active-pill {
+  border-color: #0a2540 !important;
+  background-color: #f8fafc !important;
+  box-shadow: 0 4px 14px rgba(10, 37, 64, 0.08);
+}
+
+/* Modern Preview Card */
+.details-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.hindi-preview-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0a2540;
+}

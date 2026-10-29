@@ -1,0 +1,81 @@
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+      <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="card-header text-white text-center py-4 border-0">
+          <p class="text-black-50 small mb-0">Please sign in to continue</p>
+        </div>
+        <div class="card-body p-4 p-sm-5">
+          <form (submit)="handleSubmit($event)" class="needs-validation" novalidate>
+            <div class="mb-4">
+              <label for="username" class="form-label fw-semibold text-secondary small text-uppercase">
+                User Name
+              </label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted">
+                  <i class="bi bi-person"></i>
+                </span>
+                <input 
+                  type="text" 
+                  id="username" 
+                  class="form-control bg-light border-start-0" 
+                  [class.is-invalid]="loginForm.username().touched() && loginForm.username().invalid()"
+                  placeholder="Enter your Username"
+                  [formField]="loginForm.username"
+                  autocomplete="username"
+                />
+              </div>
+              @if (loginForm.username().touched() && loginForm.username().invalid()) {
+                @for (error of loginForm.username().errors(); track error.kind) {
+                  <div class="invalid-feedback d-block mt-2">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    {{ error.message }}
+                  </div>
+                }
+              }
+            </div>
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center">
+                <label for="password" class="form-label fw-semibold text-secondary small text-uppercase mb-1">
+                  Password
+                </label>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted">
+                  <i class="bi bi-lock"></i>
+                </span>
+                <input 
+                  type="password" 
+                  id="password" 
+                  class="form-control bg-light border-start-0" 
+                  [class.is-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+                  placeholder="Enter your Password"
+                  [formField]="loginForm.password"
+                  autocomplete="current-password"
+                />
+              </div>
+              @if (loginForm.password().touched() && loginForm.password().invalid()) {
+                @for (error of loginForm.password().errors(); track error.kind) {
+                  <div class="invalid-feedback d-block mt-2">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    {{ error.message }}
+                  </div>
+                }
+              }
+            </div>
+            <button 
+              type="submit" 
+              class="btn btn-primary bg-gradient w-100 py-2.5 fw-semibold shadow-sm text-uppercase tracking-wider mt-2" 
+              [disabled]="loginForm().invalid()">
+              Sign In
+            </button>
+          </form>
+        </div>
+        <div class="card-footer bg-light text-center py-3 border-0">
+          <span class="text-muted small">Don't have an account?</span>
+          <a href="#" class="text-decoration-none fw-semibold text-primary small ms-1">Create one</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

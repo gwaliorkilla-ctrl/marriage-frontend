@@ -1,0 +1,26 @@
+.fs-7 {
+  font-size: 0.85rem;
+}
+
+.fs-8 {
+  font-size: 0.75rem;
+}
+
+.nav-pills .nav-link {
+  color: #495057;
+  border-radius: 0.375rem;
+}
+
+.nav-pills .nav-link.active {
+  background-color: var(--color-navy, #0a2540);
+  color: #ffffff;
+}
+
+.form-check-label {
+  cursor: pointer;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #0a2540;
+  box-shadow: 0 0 0 0.2rem rgba(10, 37, 64, 0.15);
+}
