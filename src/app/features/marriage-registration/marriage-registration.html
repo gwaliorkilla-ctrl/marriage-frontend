@@ -37,11 +37,11 @@
             <div class="row g-2">
               <div class="col-6">
                 <label class="form-label small fw-semibold">Computer Code</label>
-                <input type="text" formControlName="computerCode" class="form-control form-control-sm bg-white" readonly>
+                <input type="text" formControlName="computerCode" class="form-control form-control-sm bg-white" placeholder="Type to fetch...">
               </div>
               <div class="col-6">
                 <label class="form-label small fw-semibold">Year</label>
-                <input type="text" formControlName="year" class="form-control form-control-sm bg-white" readonly>
+                <input type="text" formControlName="year" class="form-control form-control-sm bg-white">
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@
             </div>
           </div>
 
-          <!-- Dynamic API Categorized Document Checklists using actual Category Description as Headline -->
+          <!-- Dynamic API Categorized Document Checklists -->
           <div class="border rounded-3 p-4 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
               <h6 class="fw-bold text-navy mb-0">
@@ -297,14 +297,19 @@
                 @for (group of groupedDocuments(); track group[0]) {
                   <div class="col-md-6">
                     <div class="border rounded-3 p-3 bg-light h-100">
-                      <!-- Actual Category Description as Headline with Kruti Dev Font -->
-                      <div class="fw-bold text-navy small mb-2 pb-1 border-bottom fs-5 kruti-dev-text">
+                      <!-- Category Description without text-uppercase so Kruti Dev maps cleanly -->
+                      <div class="fw-bold text-navy small mb-2 pb-1 border-bottom kruti-dev-text fs-5">
                         {{ group[0] }}
                       </div>
                       <div class="d-flex flex-column gap-2 mt-2">
                         @for (doc of group[1]; track doc.id.documentCode) {
                         <div class="form-check">
-                            <input type="checkbox" class="form-check-input" [id]="'doc-' + doc.id.documentCode">
+                            <input type="checkbox" 
+                                class="form-check-input" 
+                                [id]="'doc-' + doc.id.documentCode"
+                                [checked]="isDocumentChecked(doc.id.documentCode)"
+                                (change)="onDocumentToggle(doc.id.documentCode, $event)">
+                                
                             <label class="form-check-label small kruti-dev-text fw-medium text-dark lh-sm fs-6" [for]="'doc-' + doc.id.documentCode">
                             {{ doc.documentDesc?.documentDesc || 'Loading description...' }}
                             </label>
