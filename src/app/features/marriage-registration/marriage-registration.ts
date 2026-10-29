@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DocumentService } from '../../core/service/documentService';
-import { DocumentCategory } from '../../shared/model/document-category';
+import { DocumentCategory, DocumentResponse } from '../../shared/model/document-category';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
@@ -31,17 +31,14 @@ export class MarriageRegistration implements OnInit {
     const map = new Map<string, DocumentCategory[]>();
     
     for (const doc of docs) {
-      // Use actual category description as the group key headline
       const categoryHeadline = doc.documentCategoryDesc || 'General Documents';
       if (!map.has(categoryHeadline)) {
         map.set(categoryHeadline, []);
       }
       map.get(categoryHeadline)!.push(doc);
     }
-    console.log('Grouped Documents:', Array.from(map.entries()));
     return Array.from(map.entries());
   });
-
 
   registrationForm: FormGroup = this.fb.group({
     districtName: ['इंदौर', Validators.required],
@@ -134,8 +131,17 @@ export class MarriageRegistration implements OnInit {
         // Fetch detailed document text for each document code in parallel
         const detailRequests = docs.map(doc => 
           this.documentService.getDocumentDescription(doc.id.documentCode).pipe(
-            map(desc => ({ ...doc, documentDesc: desc })),
-            catchError(() => of({ ...doc, documentDesc: 'Document description unavailable' }))
+            map(responseObj => ({ ...doc, documentDesc: responseObj })),
+            catchError(() => of({ 
+              ...doc, 
+              documentDesc: { 
+                documentCode: doc.id.documentCode, 
+                documentDesc: 'Document description unavailable', 
+                mdate: '', 
+                mtime: '', 
+                muser: '' 
+              } as DocumentResponse 
+            }))
           )
         );
 
@@ -159,6 +165,7 @@ export class MarriageRegistration implements OnInit {
 
   setTab(index: number): void {
     this.activeTab.set(index);
+    console.log(this.groupedDocuments());
   }
 
   onSave(): void {
