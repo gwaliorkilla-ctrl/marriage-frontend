@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { ActivatedRoute, Router } from '@angular/router';
 import { DocumentService } from '../../core/service/documentService';
 import { ApplicantService } from '../../core/service/applicantService';
+import { AuthService } from '../../core/service/authService';
 import { DocumentCategory, DocumentResponse } from '../../shared/model/document-category';
 import { forkJoin, of, debounceTime, distinctUntilChanged } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
@@ -20,6 +21,7 @@ export class MarriageRegistration implements OnInit {
   private router = inject(Router);
   private documentService = inject(DocumentService);
   private applicantService = inject(ApplicantService);
+  private authService = inject(AuthService);
   private fb = inject(FormBuilder);
 
   currentCertificateCode = signal<string>('');
@@ -28,6 +30,9 @@ export class MarriageRegistration implements OnInit {
   activeTab = signal<number>(0);
   isExistingRecord = signal<boolean>(false);
   checkedDocumentCodes = signal<Set<string>>(new Set());
+  
+  // Track computer code presence for button control states
+  hasComputerCode = signal<boolean>(false);
 
   // Group documents dynamically by actual Category Description headline
   groupedDocuments = computed(() => {
@@ -45,21 +50,21 @@ export class MarriageRegistration implements OnInit {
   });
 
   registrationForm: FormGroup = this.fb.group({
-    computerCode: [''],
+    computerCode: [],
     year: [new Date().getFullYear().toString()],
-    districtName: ['इंदौर', Validators.required],
+    districtName: [1723, Validators.required],
     dateOfApplication: [new Date().toISOString().substring(0, 10)],
     dueDate: [''],
     dateOfMarriage: ['', Validators.required],
     placeOfMarriage: [''],
-    marriageOfficer: [''],
+    marriageOfficer: [0],
 
     // Groom Details
     groomName: [''],
     groomFatherName: [''],
     groomFatherNameHindi: [''],
     groomDob: [''],
-    groomAge: [{ value: '', disabled: true }],
+    groomAge: [{ value: 0, disabled: true }],
     groomReligion: [''],
     groomCaste: [''],
     groomNationality: ['Indian'],
@@ -70,7 +75,7 @@ export class MarriageRegistration implements OnInit {
     groomPermanentAddressHindi: [''],
     groomPresentAddress: [''],
     groomPermanentDistrict: [''],
-    groomMaritalStatus: ['Unmarried'],
+    groomMaritalStatus: [0], 
     groomEducation: [''],
     groomSubdivision: [''],
 
@@ -79,25 +84,34 @@ export class MarriageRegistration implements OnInit {
     brideNewName: [''],
     brideFatherName: [''],
     brideDob: [''],
-    brideAge: [{ value: '', disabled: true }],
+    brideAge: [{ value: 0, disabled: true }],
     brideReligion: [''],
     brideCaste: [''],
     brideNationality: ['Indian'],
     brideOccupation: [''],
     bridePermanentAddress: [''],
     bridePresentAddress: [''],
-    brideMaritalStatus: ['Unmarried'],
+    brideMaritalStatus: ['0'], 
     brideEducation: [''],
     brideConsent: ['माता पिता एवं परिवार'],
     bridePermanentDistrict: [''],
-
+    // Bride Affidavit Details
+    brideAffidavitName: [''],
+    brideAffidavitFName: [''],
+    brideAffidavitOccupation: [''],
+    brideAffidavitDob: [''],
+    brideAffidavitAge: [0],
+    brideAffidavitPermanentAddress: [''],
+    brideAffidavitPresentAddress: [''],
+    brideAffidavitReligion: [''],
+    brideAffidavitCaste: [''],  
     // Priest & Challan
     priestName: [''],
     priestFatherName: [''],
-    priestAge: [''],
+    priestAge: [0],
     priestPresentAddress: [''],
     priestPermanentAddress: [''],
-    challanNo: [''],
+    challanNo: [0],
     challanDate: [''],
     challanAmount: [0]
   });
@@ -114,7 +128,10 @@ export class MarriageRegistration implements OnInit {
       debounceTime(400),
       distinctUntilChanged()
     ).subscribe(compCode => {
-      if (!compCode || compCode.trim() === '') {
+      const isNotEmpty = compCode !== null && compCode !== '' && compCode !== 0;
+      this.hasComputerCode.set(isNotEmpty);
+
+      if (!isNotEmpty) {
         this.onClearForm();
       } else {
         const year = this.registrationForm.get('year')?.value || new Date().getFullYear().toString();
@@ -126,12 +143,13 @@ export class MarriageRegistration implements OnInit {
   onClearForm(): void {
     this.isExistingRecord.set(false);
     this.checkedDocumentCodes.set(new Set());
+    this.hasComputerCode.set(false);
     this.registrationForm.patchValue({
       dateOfApplication: new Date().toISOString().substring(0, 10),
       dueDate: '',
       dateOfMarriage: '',
       placeOfMarriage: '',
-      marriageOfficer: '',
+      marriageOfficer: 0,
       groomName: '',
       groomFatherName: '',
       groomFatherNameHindi: '',
@@ -143,7 +161,7 @@ export class MarriageRegistration implements OnInit {
       groomPermanentAddressHindi: '',
       groomPresentAddress: '',
       groomPermanentDistrict: '',
-      groomMaritalStatus: 'Unmarried',
+      groomMaritalStatus: 0,
       groomMarriageSequence: 'प्रथम',
       groomChildrenCount: 0,
       groomEducation: '',
@@ -156,23 +174,32 @@ export class MarriageRegistration implements OnInit {
       brideOccupation: '',
       bridePermanentAddress: '',
       bridePresentAddress: '',
-      brideMaritalStatus: 'Unmarried',
+      brideMaritalStatus: '0',
       brideEducation: '',
       brideConsent: 'माता पिता एवं परिवार',
       bridePermanentDistrict: '',
+      brideAffidavitName: '',
+      brideAffidavitFName: '',
+      brideAffidavitOccupation: '',
+      brideAffidavitDob: '',
+      brideAffidavitAge: 0,
+      brideAffidavitPermanentAddress: '',
+      brideAffidavitPresentAddress: '',
+      brideAffidavitReligion: '',
+      brideAffidavitCaste: '',  
       priestName: '',
       priestFatherName: '',
-      priestAge: '',
+      priestAge: 0,
       priestPresentAddress: '',
       priestPermanentAddress: '',
-      challanNo: '',
+      challanNo: 0,
       challanDate: '',
       challanAmount: 0
     }, { emitEvent: false });
   }
 
-  fetchApplicantDetails(compCode: string, year: string): void {
-    this.applicantService.getApplicant(compCode, year).subscribe({
+  fetchApplicantDetails(compCode: string | number, year: string): void {
+    this.applicantService.getApplicant(compCode.toString(), year).subscribe({
       next: (res) => {
         if (!res) return;
 
@@ -184,14 +211,13 @@ export class MarriageRegistration implements OnInit {
         if (app) {
           this.isExistingRecord.set(true);
 
-          // Patch form values from backend payload
           this.registrationForm.patchValue({
-            districtName: app.districtCode || 'इंदौर',
+            districtName: app.districtCode || 1723,
             dateOfApplication: app.id?.dateOfApplication || '',
             dueDate: app.dueDate || '',
             dateOfMarriage: app.dom || '',
             placeOfMarriage: app.pom || '',
-            marriageOfficer: app.markedToOfficerCode || '',
+            marriageOfficer: app.markedToOfficerCode || 0,
             
             // Groom
             groomName: groom.name || '',
@@ -205,7 +231,7 @@ export class MarriageRegistration implements OnInit {
             groomPermanentAddressHindi: groom.prmtAddrH || '',
             groomPresentAddress: groom.presAddr || '',
             groomPermanentDistrict: groom.prmtDistrict || '',
-            groomMaritalStatus: groom.status || 'Unmarried',
+            groomMaritalStatus: groom.status || 0,
             groomMarriageSequence: groom.marrSno || 'प्रथम',
             groomChildrenCount: groom.nochild || 0,
             groomEducation: groom.edu || '',
@@ -220,25 +246,33 @@ export class MarriageRegistration implements OnInit {
             brideOccupation: bride.occupation || '',
             bridePermanentAddress: bride.prmtAddr || '',
             bridePresentAddress: bride.presAddr || '',
-            brideMaritalStatus: bride.status || 'Unmarried',
+            brideMaritalStatus: bride.status || '0',
             brideEducation: bride.edu || '',
             brideConsent: bride.consent || '',
             bridePermanentDistrict: bride.prmtDistrict || '',
+            brideAffidavitName: bride.affidavitName || '',
+            brideAffidavitFName: bride.affidavitFname || '',
+            brideAffidavitOccupation: bride.affidavitOccupation || '',
+            brideAffidavitDob: bride.affidavitDob || '',
+            brideAffidavitAge: bride.affidavitAge || 0,
+            brideAffidavitPermanentAddress: bride.affidavitPrmtAddr || '',
+            brideAffidavitPresentAddress: bride.affidavitPresAddr || '',
+            brideAffidavitReligion: bride.affidavitReligion || '',
+            brideAffidavitCaste: bride.affidavitCast || '',
 
             // Priest & Challan
             priestName: priest?.name || '',
             priestFatherName: priest?.fname || '',
-            priestAge: priest?.age || '',
+            priestAge: priest?.age || 0,
             priestPresentAddress: priest?.presAddr || '',
             priestPermanentAddress: priest?.prmtAddr || '',
-            challanNo: app.challanNo || '',
+            challanNo: app.challanNo || 0,
             challanDate: app.challanDate || '',
             challanAmount: app.challanAmt || 0
           }, { emitEvent: false });
 
-          // Map fetched document codes from nested object structure: doc.id.documentCd
           if (res.documentCodes && Array.isArray(res.documentCodes)) {
-            const extractedCodes = res.documentCodes.map((d: any) => d.id?.documentCd).filter(Boolean);
+            const extractedCodes = res.documentCodes.map((d: any) => d.id?.documentCd || d).filter(Boolean);
             this.checkedDocumentCodes.set(new Set(extractedCodes));
           }
         }
@@ -307,137 +341,200 @@ export class MarriageRegistration implements OnInit {
     });
   }
 
+  // Helper method to calculate age based on DOB relative to a reference date (defaults to application date)
+  private calculateAge(dobString: string, refDateString?: string): number {
+    if (!dobString) return 0;
+    const dob = new Date(dobString);
+    const refDate = refDateString ? new Date(refDateString) : new Date();
+    let age = refDate.getFullYear() - dob.getFullYear();
+    const m = refDate.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && refDate.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age >= 0 ? age : 0;
+  }
+
+  private buildPayload() {
+    const val = this.registrationForm.getRawValue();
+
+    // Generate current time string (HH:mm:ss)
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const currentTime = `${hours}:${minutes}:${seconds}`;
+
+    // Get current user from auth service or fallback to 'admin'
+    const currentUser = this.authService.currentUser()?.username || 'admin';
+
+    return {
+      applicant: {
+        id: {
+          compCode: Number(val.computerCode) || 0,
+          dateOfApplication: val.dateOfApplication || new Date().toISOString().substring(0, 10)
+        },
+        certificateCode: Number(this.currentCertificateCode()) || 0,
+        dom: val.dateOfMarriage,
+        pom: val.placeOfMarriage || '',
+        challanNo: Number(val.challanNo) || 0,
+        challanDate: val.challanDate || val.dateOfApplication,
+        challanAmt: Number(val.challanAmount) || 0,
+        districtCode: Number(val.districtName) || 0,
+        subdivisionCd: 0,
+        samCentreCd: 0,
+        groom: {
+          name: val.groomName || '',
+          fname: val.groomFatherName || '',
+          dob: val.groomDob || val.dateOfApplication,
+          age: this.calculateAge(val.groomDob, val.dateOfApplication),
+          religion: val.groomReligion || '',
+          caste: val.groomCaste || '',
+          occupation: val.groomOccupation || '',
+          nationality: val.groomNationality || 'Indian',
+          presAddr: val.groomPresentAddress || '',
+          prmtAddr: val.groomPermanentAddress || '',
+          status: Number(val.groomMaritalStatus) || 0,
+          rel: "null",
+          edu: val.groomEducation || '',
+          ageAsonAppl: this.calculateAge(val.groomDob, val.dateOfApplication),
+          consent: "null",
+          marrSno: val.groomMarriageSequence || 'प्रथम',
+          nochild: Number(val.groomChildrenCount) || 0,
+          status1: "null",
+          prmtDistrict: val.groomPermanentDistrict || '',
+          affidavitName: "null",
+          affidavitFname: "null",
+          affidavitDob: val.dateOfApplication,
+          affidavitAge: 0,
+          affidavitReligion: "null",
+          affidavitCast: "null",
+          affidavitOccupation: "null",
+          affidavitPresAddr: "null",
+          affidavitPrmtAddr: "null",
+          sdoReport: "null",
+          sdoRepDt: val.dateOfApplication,
+          spReport: "null",
+          spRepDt: val.dateOfApplication,
+          fnameH: val.groomFatherNameHindi || '',
+          prmtAddrH: val.groomPermanentAddressHindi || ''
+        },
+        bride: {
+          name: val.brideOldName || '',
+          fname: val.brideFatherName || '',
+          dob: val.brideDob || val.dateOfApplication,
+          age: this.calculateAge(val.brideDob, val.dateOfApplication),
+          religion: val.brideReligion || '',
+          caste: val.brideCaste || '',
+          nationality: "Indian",
+          occupation: val.brideOccupation || '',
+          presAddr: val.bridePresentAddress || '',
+          prmtAddr: val.bridePermanentAddress || '',
+          status: val.brideMaritalStatus || '0',
+          rel: "null",
+          edu: val.brideEducation || '',
+          ageAsonAppl: this.calculateAge(val.brideDob, val.dateOfApplication),
+          nameNew: val.brideNewName || '',
+          consent: val.brideConsent || '',
+          marrSno: "प्रथम",
+          nochild: 0,
+          status1: "null",
+          prmtDistrict: val.bridePermanentDistrict || '',
+          affidavitName: val.brideAffidavitName || '',
+          affidavitFname: val.brideAffidavitFName || '',
+          affidavitDob: val.brideAffidavitDob || val.dateOfApplication,
+          affidavitAge: this.calculateAge(val.brideAffidavitDob, val.dateOfApplication),
+          affidavitReligion: val.brideAffidavitReligion || '',
+          affidavitCast: val.brideAffidavitCaste || '',
+          affidavitOccupation: val.brideAffidavitOccupation || '',
+          affidavitPresAddr: val.brideAffidavitPresentAddress || '',
+          affidavitPrmtAddr: val.brideAffidavitPermanentAddress || '',
+          sdoReport: "null",
+          sdoRepDt: val.dateOfApplication,
+          spReport: "null",
+          spRepDt: val.dateOfApplication,
+          fnameH: "null",
+          prmtAddrH: "null"
+        },
+        priest: {
+          name: val.priestName || '',
+          fname: val.priestFatherName || '',
+          age: Number(val.priestAge) || 0,
+          presAddr: val.priestPresentAddress || '',
+          prmtAddr: val.priestPermanentAddress || ''
+        },
+        markedToOfficerCode: Number(val.marriageOfficer) || 0,
+        dueDate: val.dueDate || val.dateOfApplication,
+        status: 0,
+        dispatchNo: "null",
+        dispatchDate: val.dateOfApplication,
+        issuedOfficerCode: 0,
+        statusReason: "null",
+        applCollectionDate: val.dateOfApplication,
+        courtHearingDt: val.dateOfApplication,
+        pageNo: 0,
+        volumeNo: "null",
+        custom: "null",
+        pressRelDt: val.dateOfApplication,
+        ambNocDt: val.dateOfApplication,
+        othDistMoffDt: val.dateOfApplication,
+        ambNocStatus: "null",
+        othDistMoffRep: "null",
+        placem: val.placeOfMarriage || '',
+        mdate: val.dateOfApplication,
+        mtime: currentTime, 
+        muser: currentUser 
+      },
+      documentCodes: Array.from(this.checkedDocumentCodes()),
+      certificateCd: this.currentCertificateCode(),
+      samCentreCd: "1"
+    };
+  }
+
+  // ADD (POST)
+  onAdd(): void {
+    if (this.registrationForm.valid) {
+      const payload = this.buildPayload();
+      this.applicantService.addApplicant(payload).subscribe({
+        next: () => alert('Applicant Added Successfully!'),
+        error: (err) => console.error('Error adding applicant:', err)
+      });
+    }
+  }
+
+  // SAVE / UPDATE (PUT)
   onSave(): void {
     if (this.registrationForm.valid) {
       const val = this.registrationForm.getRawValue();
+      const compCode = val.computerCode;
+      const year = val.year || new Date().getFullYear().toString();
+      const payload = this.buildPayload();
 
-      const payload = {
-        applicant: {
-          id: {
-            compCode: val.computerCode || '0',
-            dateOfApplication: val.dateOfApplication
-          },
-          certificateCode: this.currentCertificateCode(),
-          dom: val.dateOfMarriage,
-          pom: val.placeOfMarriage,
-          challanNo: val.challanNo,
-          challanDate: val.challanDate,
-          challanAmt: Number(val.challanAmount),
-          districtCode: val.districtName,
-          subdivisionCd: "4",
-          samCentreCd: null,
-          groom: {
-            name: val.groomName,
-            fname: val.groomFatherName,
-            dob: val.groomDob,
-            age: 29,
-            religion: val.groomReligion,
-            caste: val.groomCaste,
-            occupation: val.groomOccupation,
-            nationality: val.groomNationality,
-            presAddr: val.groomPresentAddress,
-            prmtAddr: val.groomPermanentAddress,
-            status: val.groomMaritalStatus,
-            rel: null,
-            edu: val.groomEducation,
-            ageAsonAppl: 62,
-            consent: null,
-            marrSno: null,
-            nochild: null,
-            status1: null,
-            prmtDistrict: val.groomPermanentDistrict,
-            affidavitName: null,
-            affidavitFname: null,
-            affidavitDob: null,
-            affidavitAge: null,
-            affidavitReligion: null,
-            affidavitCast: null,
-            affidavitOccupation: null,
-            affidavitPresAddr: "NIL",
-            affidavitPrmtAddr: "NIL",
-            sdoReport: "Positive",
-            sdoRepDt: val.dateOfApplication,
-            spReport: null,
-            spRepDt: null,
-            fnameH: val.groomFatherNameHindi,
-            prmtAddrH: val.groomPermanentAddressHindi
-          },
-          bride: {
-            name: val.brideOldName,
-            fname: val.brideFatherName,
-            dob: val.brideDob,
-            age: 26,
-            religion: val.brideReligion,
-            caste: val.brideCaste,
-            nationality: "INDIAN",
-            occupation: val.brideOccupation,
-            presAddr: val.bridePresentAddress,
-            prmtAddr: val.bridePermanentAddress,
-            status: val.brideMaritalStatus,
-            rel: null,
-            edu: val.brideEducation,
-            ageAsonAppl: 59,
-            nameNew: val.brideNewName,
-            consent: null,
-            marrSno: null,
-            nochild: null,
-            status1: null,
-            prmtDistrict: val.bridePermanentDistrict,
-            affidavitName: null,
-            affidavitFname: null,
-            affidavitDob: null,
-            affidavitAge: null,
-            affidavitReligion: null,
-            affidavitCast: null,
-            affidavitOccupation: null,
-            affidavitPresAddr: null,
-            affidavitPrmtAddr: null,
-            sdoReport: "",
-            sdoRepDt: "1900-01-01",
-            spReport: null,
-            spRepDt: null,
-            fnameH: "Jh fnus'kpUnz tks'kh",
-            prmtAddrH: "83 xk;=h uxj] bUnkSJ"
-          },
-          priest: null,
-          markedToOfficerCode: val.marriageOfficer,
-          dueDate: val.dueDate,
-          status: "3",
-          dispatchNo: "1223 Pg Vol ",
-          dispatchDate: val.dateOfApplication,
-          issuedOfficerCode: null,
-          statusReason: "",
-          applCollectionDate: null,
-          courtHearingDt: null,
-          pageNo: null,
-          volumeNo: null,
-          custom: null,
-          pressRelDt: null,
-          ambNocDt: "1900-01-01",
-          othDistMoffDt: "1900-01-01",
-          ambNocStatus: "",
-          othDistMoffRep: "",
-          placem: val.placeOfMarriage,
-          mdate: val.dateOfApplication,
-          mtime: "11:46:45",
-          muser: "Anita"
+      this.applicantService.updateApplicant(compCode, year, payload).subscribe({
+        next: () => alert('Applicant Updated Successfully!'),
+        error: (err) => console.error('Error updating applicant:', err)
+      });
+    }
+  }
+
+  // DELETE (DELETE) with confirmation prompt
+  onDelete(): void {
+    const val = this.registrationForm.getRawValue();
+    const compCode = val.computerCode;
+    const year = val.year || new Date().getFullYear().toString();
+
+    if (!compCode) {
+      alert('Please specify a Computer Code to delete.');
+      return;
+    }
+
+    const confirmed = window.confirm(`Are you sure you want to delete applicant with Computer Code: ${compCode}?`);
+    if (confirmed) {
+      this.applicantService.deleteApplicant(compCode, year).subscribe({
+        next: () => {
+          alert('Applicant Deleted Successfully!');
+          this.onClearForm();
         },
-        documentCodes: Array.from(this.checkedDocumentCodes()).map(code => ({
-          id: {
-            compCd: val.computerCode,
-            dateOfApplication: val.dateOfApplication,
-            documentCd: code
-          },
-          certificateCd: this.currentCertificateCode(),
-          samCentreCd: "1"
-        })),
-        certificateCd: this.currentCertificateCode(),
-        samCentreCd: "1"
-      };
-
-      this.applicantService.saveApplicant(payload).subscribe({
-        next: () => alert('Applicant Saved/Updated Successfully!'),
-        error: (err) => console.error('Error saving applicant:', err)
+        error: (err) => console.error('Error deleting applicant:', err)
       });
     }
   }

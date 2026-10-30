@@ -20,17 +20,19 @@ export class ApplicantService {
     });
   }
 
-  // Fetch applicant by compCode and year (Matching your GET curl)
   getApplicant(compCode: string, year: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/marriage-applicants/${compCode}?year=${year}`, { 
-      headers: this.getHeaders() 
-    });
+    return this.http.get(`${this.baseUrl}/marriage-applicants/${compCode}?year=${year}`, { headers: this.getHeaders() });
   }
 
-  // Save / Submit applicant (Matching your POST curl)
-  saveApplicant(payload: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/marriage-applicants`, payload, { 
-      headers: this.getHeaders() 
-    });
+  addApplicant(payload: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/marriage-applicants`, payload, { headers: this.getHeaders() });
+  }
+
+  updateApplicant(compCode: string, year: string, payload: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/marriage-applicants/${compCode}?year=${year}`, payload, { headers: this.getHeaders() });
+  }
+
+  deleteApplicant(compCode: string, year: string): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/marriage-applicants/${compCode}?year=${year}`, { headers: this.getHeaders() });
   }
 }

@@ -1,5 +1,5 @@
 <div class="container py-4">
-  <form [formGroup]="registrationForm" (ngSubmit)="onSave()">
+  <form [formGroup]="registrationForm">
     
     <!-- Application Header Box -->
     <div class="card shadow-sm border-0 rounded-3 mb-4 bg-light">
@@ -11,7 +11,9 @@
         <div class="row g-3">
           <div class="col-md-3">
             <label class="form-label small fw-semibold">District Name</label>
-            <input type="text" formControlName="districtName" class="form-control form-control-sm kruti-dev-text fs-6">
+              <select formControlName="districtName" class="form-select form-select-sm">
+                <option value="1723">Indore</option>
+              </select>
           </div>
           <div class="col-md-3">
             <label class="form-label small fw-semibold">Date Of Application</label>
@@ -129,9 +131,10 @@
             <div class="col-md-3">
               <label class="form-label small fw-semibold">Groom Marital Status</label>
               <select formControlName="groomMaritalStatus" class="form-select form-select-sm">
-                <option value="Unmarried">Unmarried</option>
-                <option value="Widower">Widower</option>
-                <option value="Divorced">Divorced</option>
+                <option value="0">0 - Unmarried</option>
+                <option value="1">1 - Married</option>
+                <option value="2">2 - Widower</option>
+                <option value="3">3 - Divorced</option>
               </select>
             </div>
             <div class="col-md-3">
@@ -148,7 +151,8 @@
                 <option value="">Select Education</option>
                 <option value="Graduate">Graduate</option>
                 <option value="Post Graduate">Post Graduate</option>
-                <option value="Secondary">Secondary</option>
+                <option value="10th">10th</option>
+                <option value="12th">12th</option>
               </select>
             </div>
             <div class="col-md-6">
@@ -201,9 +205,20 @@
             <div class="col-md-6">
               <label class="form-label small fw-semibold">Bride Status</label>
               <select formControlName="brideMaritalStatus" class="form-select form-select-sm">
-                <option value="Unmarried">Unmarried</option>
-                <option value="Widow">Widow</option>
-                <option value="Divorced">Divorced</option>
+                <option value="0">0 - Unmarried</option>
+                <option value="1">1 - Married</option>
+                <option value="2">2 - Widow</option>
+                <option value="3">3 - Divorced</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Bride Education</label>
+              <select formControlName="brideEducation" class="form-select form-select-sm">
+                <option value="">Select Education</option>
+                <option value="Graduate">Graduate</option>
+                <option value="Post Graduate">Post Graduate</option>
+                <option value="10th">10th</option>
+                <option value="12th">12th</option>
               </select>
             </div>
             <div class="col-md-3">
@@ -220,6 +235,48 @@
             </div>
           </div>
         </div>
+
+        <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Bride</div>
+        <div class="card-body p-4">
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Name</label>
+              <input type="text" formControlName="brideAffidavitName" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Father/Husband Name</label>
+              <input type="text" formControlName="brideAffidavitFName" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Occupation</label>
+              <input type="text" formControlName="brideAffidavitOccupation" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Date Of Birth</label>
+              <input type="date" formControlName="brideAffidavitDob" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold">Age</label>
+              <input type="text" formControlName="brideAffidavitAge" class="form-control form-control-sm bg-light">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Permanent Address</label>
+              <input type="text" formControlName="brideAffidavitPermanentAddress" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Present Address</label>
+              <input type="text" formControlName="brideAffidavitPresentAddress" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Religion</label>
+              <input type="text" formControlName="brideAffidavitReligion" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Caste</label>
+              <input type="text" formControlName="brideAffidavitCaste" class="form-control form-control-sm">
+            </div>
+          </div>
+        </div>
       </div>
     }
 
@@ -232,7 +289,7 @@
             <!-- Priest Details -->
             <div class="col-md-6">
               <div class="border rounded-3 p-3 h-100 bg-light">
-                <h6 class="fw-bold text-navy fs-7 mb-3">Preist Detail</h6>
+                <h6 class="fw-bold text-navy fs-7 mb-3">Priest Detail</h6>
                 <div class="mb-2">
                   <label class="form-label small fw-semibold">Priest Name</label>
                   <input type="text" formControlName="priestName" class="form-control form-control-sm">
@@ -297,23 +354,22 @@
                 @for (group of groupedDocuments(); track group[0]) {
                   <div class="col-md-6">
                     <div class="border rounded-3 p-3 bg-light h-100">
-                      <!-- Category Description without text-uppercase so Kruti Dev maps cleanly -->
+                      <!-- Category Description headline without text-uppercase -->
                       <div class="fw-bold text-navy small mb-2 pb-1 border-bottom kruti-dev-text fs-5">
                         {{ group[0] }}
                       </div>
                       <div class="d-flex flex-column gap-2 mt-2">
                         @for (doc of group[1]; track doc.id.documentCode) {
-                        <div class="form-check">
+                          <div class="form-check">
                             <input type="checkbox" 
-                                class="form-check-input" 
-                                [id]="'doc-' + doc.id.documentCode"
-                                [checked]="isDocumentChecked(doc.id.documentCode)"
-                                (change)="onDocumentToggle(doc.id.documentCode, $event)">
-                                
+                                   class="form-check-input" 
+                                   [id]="'doc-' + doc.id.documentCode"
+                                   [checked]="isDocumentChecked(doc.id.documentCode)"
+                                   (change)="onDocumentToggle(doc.id.documentCode, $event)">
                             <label class="form-check-label small kruti-dev-text fw-medium text-dark lh-sm fs-6" [for]="'doc-' + doc.id.documentCode">
-                            {{ doc.documentDesc?.documentDesc || 'Loading description...' }}
+                              {{ doc.documentDesc?.documentDesc || 'Loading description...' }}
                             </label>
-                        </div>
+                          </div>
                         }
                       </div>
                     </div>
@@ -339,9 +395,21 @@
         </button>
 
         <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-success btn-sm px-4 fw-semibold">
+          <!-- ADD: Disabled if Computer Code is NOT empty -->
+          <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" [disabled]="hasComputerCode()" (click)="onAdd()">
+            ADD
+          </button>
+
+          <!-- SAVE: Disabled if Computer Code IS empty -->
+          <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" [disabled]="!hasComputerCode()" (click)="onSave()">
             SAVE
           </button>
+
+          <!-- DELETE: Disabled if Computer Code IS empty, prompts confirmation -->
+          <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" [disabled]="!hasComputerCode()" (click)="onDelete()">
+            DELETE
+          </button>
+
           <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onExit()">
             EXIT
           </button>
