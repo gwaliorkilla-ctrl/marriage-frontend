@@ -1,17 +1,29 @@
 <header class="header-banner text-white px-3 py-2 d-flex align-items-center justify-content-between shadow-sm">
   <div class="d-flex align-items-center gap-2">
     @if(authService.isLoggedIn()){
+      <!-- 1. Sidebar Toggle Button (Extreme Left) -->
       <button 
         type="button" 
         class="btn btn-sm btn-outline-light" 
         (click)="toggle()"
-        >
+        title="Toggle Sidebar">
         ☰
       </button>
+
+      <!-- 2. Back Button (Placed cleanly after sidebar toggle) -->
+      <button 
+        type="button" 
+        class="btn btn-sm btn-outline-light d-flex align-items-center gap-1 px-2" 
+        (click)="goBack()"
+        title="Go Back">
+        <span>←</span> <span class="d-none d-sm-inline small">Back</span>
+      </button>
     }
-    <span class="fs-4">🏛️</span>
+    
+    <span class="fs-4 ms-1">🏛️</span>
     <h5 class="mb-0 fw-bold header-title">Marriage Portal</h5>
   </div>
+
   @if(authService.isLoggedIn()){
     <div class="d-flex align-items-center gap-3">
       <button class="btn btn-sm btn-outline-light" (click)="authService.logout()">Logout</button>

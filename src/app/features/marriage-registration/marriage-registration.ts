@@ -2,27 +2,40 @@ import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { DocumentService } from '../../core/service/documentService';
 import { ApplicantService } from '../../core/service/applicantService';
 import { AuthService } from '../../core/service/authService';
 import { DocumentCategory, DocumentResponse } from '../../shared/model/document-category';
 import { forkJoin, of, debounceTime, distinctUntilChanged } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { CertificateService } from '../../core/service/certificateService';
+import { CertificateDetail } from '../../shared/model/certificate';
+import { OfficerService } from '../../core/service/officerService';
+import { Officer } from '../../shared/model/officer';
+import { ReportRequest } from '../../core/service/reportService';
+import { ReportService } from '../../core/service/reportService';
 
 @Component({
   selector: 'app-marriage-registration',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, BsDatepickerModule],
   templateUrl: './marriage-registration.html',
   styleUrls: ['./marriage-registration.css']
 })
 export class MarriageRegistration implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  loading = signal<boolean>(true);
+  private certificateService = inject(CertificateService);
+  private officerService = inject(OfficerService);
+  officers = signal<Officer[]>([]);
+  certificates = signal<CertificateDetail[]>([]);
   private documentService = inject(DocumentService);
   private applicantService = inject(ApplicantService);
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
+  private reportService = inject(ReportService);
 
   currentCertificateCode = signal<string>('');
   requiredDocuments = signal<DocumentCategory[]>([]);
@@ -30,15 +43,20 @@ export class MarriageRegistration implements OnInit {
   activeTab = signal<number>(0);
   isExistingRecord = signal<boolean>(false);
   checkedDocumentCodes = signal<Set<string>>(new Set());
-  
+  uncheckedDocumentCodes = signal<Set<string>>(new Set());
+
   // Track computer code presence for button control states
   hasComputerCode = signal<boolean>(false);
 
-  // Group documents dynamically by actual Category Description headline
+  currentCertificate = computed(() => {
+    const code = this.currentCertificateCode();
+    return this.certificateService.getCertificateByCode(code);
+  });
+
   groupedDocuments = computed(() => {
     const docs = this.requiredDocuments();
     const map = new Map<string, DocumentCategory[]>();
-    
+
     for (const doc of docs) {
       const categoryHeadline = doc.documentCategoryDesc || 'General Documents';
       if (!map.has(categoryHeadline)) {
@@ -50,80 +68,101 @@ export class MarriageRegistration implements OnInit {
   });
 
   registrationForm: FormGroup = this.fb.group({
-    computerCode: [],
-    year: [new Date().getFullYear().toString()],
+    computerCode: [''],
+    year: [new Date().getFullYear().toString(), [Validators.required, Validators.pattern(/^\d{4}$/)]],
     districtName: [1723, Validators.required],
-    dateOfApplication: [new Date().toISOString().substring(0, 10)],
+    dateOfApplication: [new Date().toISOString().substring(0, 10), Validators.required],
     dueDate: [''],
     dateOfMarriage: ['', Validators.required],
-    placeOfMarriage: [''],
-    marriageOfficer: [0],
+    placeOfMarriage: ['', Validators.required],
+    marriageOfficer: [0, [Validators.required, Validators.min(1)]],
 
     // Groom Details
-    groomName: [''],
-    groomFatherName: [''],
+    groomName: ['', [Validators.required, Validators.minLength(2)]],
+    groomFatherName: ['', Validators.required],
     groomFatherNameHindi: [''],
-    groomDob: [''],
+    groomDob: ['', Validators.required],
     groomAge: [{ value: 0, disabled: true }],
-    groomReligion: [''],
-    groomCaste: [''],
-    groomNationality: ['Indian'],
-    groomMarriageSequence: ['प्रथम'],
-    groomChildrenCount: [0],
-    groomOccupation: [''],
-    groomPermanentAddress: [''],
+    groomReligion: ['', Validators.required],
+    groomCaste: ['', Validators.required],
+    groomNationality: ['Indian', Validators.required],
+    groomMarriageSequence: ['प्रथम', Validators.required],
+    groomChildrenCount: [0, [Validators.required, Validators.min(0)]],
+    groomOccupation: ['', Validators.required],
+    groomPermanentAddress: ['', Validators.required],
     groomPermanentAddressHindi: [''],
-    groomPresentAddress: [''],
-    groomPermanentDistrict: [''],
-    groomMaritalStatus: [0], 
-    groomEducation: [''],
+    groomPresentAddress: ['', Validators.required],
+    groomPermanentDistrict: ['', Validators.required],
+    groomMaritalStatus: [0, Validators.required],
+    groomEducation: ['', Validators.required],
     groomSubdivision: [''],
 
+    groomAffidavitName: [''],
+    groomAffidavitFName: [''],
+    groomAffidavitOccupation: [''],
+    groomAffidavitDob: [''],
+    groomAffidavitAge: [{ value: 0, disabled: true }],
+    groomAffidavitPermanentAddress: [''],
+    groomAffidavitPresentAddress: [''],
+    groomAffidavitReligion: [''],
+    groomAffidavitCaste: [''],
+
     // Bride Details
-    brideOldName: [''],
+    brideOldName: ['', [Validators.required, Validators.minLength(2)]],
     brideNewName: [''],
-    brideFatherName: [''],
-    brideDob: [''],
+    brideFatherName: ['', Validators.required],
+    brideDob: ['', Validators.required],
     brideAge: [{ value: 0, disabled: true }],
-    brideReligion: [''],
-    brideCaste: [''],
-    brideNationality: ['Indian'],
-    brideOccupation: [''],
-    bridePermanentAddress: [''],
-    bridePresentAddress: [''],
-    brideMaritalStatus: ['0'], 
-    brideEducation: [''],
-    brideConsent: ['माता पिता एवं परिवार'],
-    bridePermanentDistrict: [''],
+    brideReligion: ['', Validators.required],
+    brideCaste: ['', Validators.required],
+    brideNationality: ['Indian', Validators.required],
+    brideOccupation: ['', Validators.required],
+    bridePermanentAddress: ['', Validators.required],
+    bridePresentAddress: ['', Validators.required],
+    brideMaritalStatus: ['0', Validators.required],
+    brideEducation: ['', Validators.required],
+    brideConsent: ['माता पिता एवं परिवार', Validators.required],
+    bridePermanentDistrict: ['', Validators.required],
+
     // Bride Affidavit Details
     brideAffidavitName: [''],
     brideAffidavitFName: [''],
     brideAffidavitOccupation: [''],
     brideAffidavitDob: [''],
-    brideAffidavitAge: [0],
+    brideAffidavitAge: [{ value: 0, disabled: true }],
     brideAffidavitPermanentAddress: [''],
     brideAffidavitPresentAddress: [''],
     brideAffidavitReligion: [''],
-    brideAffidavitCaste: [''],  
+    brideAffidavitCaste: [''],
+
     // Priest & Challan
-    priestName: [''],
+    priestName: ['', Validators.required],
     priestFatherName: [''],
-    priestAge: [0],
-    priestPresentAddress: [''],
+    priestAge: [0, [Validators.required, Validators.min(18)]],
+    priestPresentAddress: ['', Validators.required],
     priestPermanentAddress: [''],
-    challanNo: [0],
-    challanDate: [''],
-    challanAmount: [0]
+    challanNo: [0, [Validators.required, Validators.min(1)]],
+    challanDate: ['', Validators.required],
+    challanAmount: [0, [Validators.required, Validators.min(1)]]
   });
 
   ngOnInit(): void {
-    const code = this.route.snapshot.paramMap.get('code');
-    if (code) {
-      this.currentCertificateCode.set(code);
-      this.fetchRequiredDocuments(code);
-    }
+    this.route.paramMap.subscribe(params => {
+      const code = params.get('code');
+      if (code) {
+        // Clear form values and reset states first when switching certificate types
+        this.onClearForm();
 
-    // Watch computer code changes: fetch applicant on typing, clear form when emptied
+        this.currentCertificateCode.set(code);
+        this.fetchRequiredDocuments(code);
+        this.fetchOfficers();
+        this.certificateService.loadAllCertificates().subscribe(() => {
+          this.certificates.set(this.certificateService.certificatesCache());
+          this.loading.set(false);
+        });
+      }
+    });
+    // 2. Watch computer code changes: fetch applicant on typing, clear form when emptied
     this.registrationForm.get('computerCode')?.valueChanges.pipe(
       debounceTime(400),
       distinctUntilChanged()
@@ -138,22 +177,77 @@ export class MarriageRegistration implements OnInit {
         this.fetchApplicantDetails(compCode, year);
       }
     });
+
+    // --- REAL-TIME AGE CALCULATION LISTENERS ---
+
+    // 1. Groom Age Listener
+    this.registrationForm.get('groomDob')?.valueChanges.subscribe(dob => {
+      const appDate = this.registrationForm.get('dateOfApplication')?.value;
+      const calculatedAge = this.calculateAge(dob, appDate);
+      this.registrationForm.get('groomAge')?.setValue(calculatedAge, { emitEvent: false });
+    });
+    // 3. Groom Affidavit Age Listener
+    this.registrationForm.get('groomAffidavitDob')?.valueChanges.subscribe(dob => {
+      const appDate = this.registrationForm.get('dateOfApplication')?.value;
+      const calculatedAge = this.calculateAge(dob, appDate);
+      this.registrationForm.get('groomAffidavitAge')?.setValue(calculatedAge, { emitEvent: false });
+    });
+
+    // 2. Bride Age Listener
+    this.registrationForm.get('brideDob')?.valueChanges.subscribe(dob => {
+      const appDate = this.registrationForm.get('dateOfApplication')?.value;
+      const calculatedAge = this.calculateAge(dob, appDate);
+      this.registrationForm.get('brideAge')?.setValue(calculatedAge, { emitEvent: false });
+    });
+
+    // 3. Bride Affidavit Age Listener
+    this.registrationForm.get('brideAffidavitDob')?.valueChanges.subscribe(dob => {
+      const appDate = this.registrationForm.get('dateOfApplication')?.value;
+      const calculatedAge = this.calculateAge(dob, appDate);
+      this.registrationForm.get('brideAffidavitAge')?.setValue(calculatedAge, { emitEvent: false });
+    });
+
+    // Recalculate ages if Date of Application changes
+    this.registrationForm.get('dateOfApplication')?.valueChanges.subscribe(appDate => {
+      const groomDob = this.registrationForm.get('groomDob')?.value;
+      const brideDob = this.registrationForm.get('brideDob')?.value;
+      const groomAffidavitDob = this.registrationForm.get('groomAffidavitDob')?.value;
+      const brideAffidavitDob = this.registrationForm.get('brideAffidavitDob')?.value;
+
+      if (groomDob) {
+        this.registrationForm.get('groomAge')?.setValue(this.calculateAge(groomDob, appDate), { emitEvent: false });
+      }
+      if (brideDob) {
+        this.registrationForm.get('brideAge')?.setValue(this.calculateAge(brideDob, appDate), { emitEvent: false });
+      }
+      if (groomAffidavitDob) {
+        this.registrationForm.get('groomAffidavitAge')?.setValue(this.calculateAge(groomAffidavitDob, appDate), { emitEvent: false });
+      }
+      if (brideAffidavitDob) {
+        this.registrationForm.get('brideAffidavitAge')?.setValue(this.calculateAge(brideAffidavitDob, appDate), { emitEvent: false });
+      }
+    });
   }
 
   onClearForm(): void {
     this.isExistingRecord.set(false);
     this.checkedDocumentCodes.set(new Set());
     this.hasComputerCode.set(false);
+    
     this.registrationForm.patchValue({
+      computerCode: '', // Fixed: Use string instead of array
       dateOfApplication: new Date().toISOString().substring(0, 10),
       dueDate: '',
       dateOfMarriage: '',
       placeOfMarriage: '',
       marriageOfficer: 0,
+
+      // Groom
       groomName: '',
       groomFatherName: '',
       groomFatherNameHindi: '',
       groomDob: '',
+      groomAge: 0, // Cleared age
       groomReligion: '',
       groomCaste: '',
       groomOccupation: '',
@@ -165,10 +259,24 @@ export class MarriageRegistration implements OnInit {
       groomMarriageSequence: 'प्रथम',
       groomChildrenCount: 0,
       groomEducation: '',
+
+      // Groom Affidavit
+      groomAffidavitName: '',
+      groomAffidavitFName: '',
+      groomAffidavitOccupation: '',
+      groomAffidavitDob: '',
+      groomAffidavitAge: 0, // Cleared age
+      groomAffidavitPermanentAddress: '',
+      groomAffidavitPresentAddress: '',
+      groomAffidavitReligion: '',
+      groomAffidavitCaste: '',
+
+      // Bride
       brideOldName: '',
       brideNewName: '',
       brideFatherName: '',
       brideDob: '',
+      brideAge: 0, // Cleared age
       brideReligion: '',
       brideCaste: '',
       brideOccupation: '',
@@ -178,15 +286,19 @@ export class MarriageRegistration implements OnInit {
       brideEducation: '',
       brideConsent: 'माता पिता एवं परिवार',
       bridePermanentDistrict: '',
+
+      // Bride Affidavit
       brideAffidavitName: '',
       brideAffidavitFName: '',
       brideAffidavitOccupation: '',
       brideAffidavitDob: '',
-      brideAffidavitAge: 0,
+      brideAffidavitAge: 0, // Cleared age
       brideAffidavitPermanentAddress: '',
       brideAffidavitPresentAddress: '',
       brideAffidavitReligion: '',
-      brideAffidavitCaste: '',  
+      brideAffidavitCaste: '',
+
+      // Priest & Challan
       priestName: '',
       priestFatherName: '',
       priestAge: 0,
@@ -202,7 +314,11 @@ export class MarriageRegistration implements OnInit {
     this.applicantService.getApplicant(compCode.toString(), year).subscribe({
       next: (res) => {
         if (!res) return;
-
+        if(res.applicant.certificateCode !== Number(this.currentCertificateCode())) {
+          this.onClearForm();
+          alert(`The applicant with computer code ${compCode} is registered under a different certificate type. Please select the correct certificate type to view or edit this record.`);
+          return;
+        }
         const app = res.applicant || res;
         const groom = app.groom || {};
         const bride = app.bride || {};
@@ -218,7 +334,7 @@ export class MarriageRegistration implements OnInit {
             dateOfMarriage: app.dom || '',
             placeOfMarriage: app.pom || '',
             marriageOfficer: app.markedToOfficerCode || 0,
-            
+
             // Groom
             groomName: groom.name || '',
             groomFatherName: groom.fname || '',
@@ -235,7 +351,15 @@ export class MarriageRegistration implements OnInit {
             groomMarriageSequence: groom.marrSno || 'प्रथम',
             groomChildrenCount: groom.nochild || 0,
             groomEducation: groom.edu || '',
-
+            groomAffidavitName: groom.affidavitName || '',
+            groomAffidavitFName: groom.affidavitFname || '',
+            groomAffidavitOccupation: groom.affidavitOccupation || '',
+            groomAffidavitDob: groom.affidavitDob || '',
+            groomAffidavitAge: groom.affidavitAge || 0,
+            groomAffidavitPermanentAddress: groom.affidavitPrmtAddr || '',
+            groomAffidavitPresentAddress: groom.affidavitPresAddr || '',
+            groomAffidavitReligion: groom.affidavitReligion || '',
+            groomAffidavitCaste: groom.affidavitCast || '',
             // Bride
             brideOldName: bride.name || '',
             brideNewName: bride.nameNew || '',
@@ -270,6 +394,18 @@ export class MarriageRegistration implements OnInit {
             challanDate: app.challanDate || '',
             challanAmount: app.challanAmt || 0
           }, { emitEvent: false });
+
+          // Manually update ages after patching values from fetched records
+          const appDate = app.id?.dateOfApplication;
+          if (groom.dob) {
+            this.registrationForm.get('groomAge')?.setValue(this.calculateAge(groom.dob, appDate), { emitEvent: false });
+          }
+          if (bride.dob) {
+            this.registrationForm.get('brideAge')?.setValue(this.calculateAge(bride.dob, appDate), { emitEvent: false });
+          }
+          if (bride.affidavitDob) {
+            this.registrationForm.get('brideAffidavitAge')?.setValue(this.calculateAge(bride.affidavitDob, appDate), { emitEvent: false });
+          }
 
           if (res.documentCodes && Array.isArray(res.documentCodes)) {
             const extractedCodes = res.documentCodes.map((d: any) => d.id?.documentCd || d).filter(Boolean);
@@ -309,16 +445,16 @@ export class MarriageRegistration implements OnInit {
           return;
         }
 
-        const detailRequests = docs.map(doc => 
+        const detailRequests = docs.map(doc =>
           this.documentService.getDocumentDescription(doc.id.documentCode).pipe(
             map(responseObj => ({ ...doc, documentDesc: responseObj })),
-            catchError(() => of({ 
-              ...doc, 
-              documentDesc: { 
-                documentCode: doc.id.documentCode, 
-                documentDesc: 'Document description unavailable', 
-                mdate: '', mtime: '', muser: '' 
-              } as DocumentResponse 
+            catchError(() => of({
+              ...doc,
+              documentDesc: {
+                documentCode: doc.id.documentCode,
+                documentDesc: 'Document description unavailable',
+                mdate: '', mtime: '', muser: ''
+              } as DocumentResponse
             }))
           )
         );
@@ -340,8 +476,22 @@ export class MarriageRegistration implements OnInit {
       }
     });
   }
-
-  // Helper method to calculate age based on DOB relative to a reference date (defaults to application date)
+  fetchOfficers(): void {
+    this.officerService.getOfficers().subscribe({
+      next: (response: Officer[] | any[]) => {
+        if (!response || response.length === 0) {
+          this.officers.set([]);
+          return;
+        }
+        console.log('Fetched officers:', response);
+        this.officers.set(response);
+      },
+      error: (err: any) => {
+        console.error('Error fetching officers:', err);
+        this.officers.set([]);
+      }
+    });
+  }
   private calculateAge(dobString: string, refDateString?: string): number {
     if (!dobString) return 0;
     const dob = new Date(dobString);
@@ -354,18 +504,25 @@ export class MarriageRegistration implements OnInit {
     return age >= 0 ? age : 0;
   }
 
+  private setUncheckedDocumentCodes(): void {
+    this.uncheckedDocumentCodes.set(
+      new Set(
+        this.requiredDocuments().filter(doc => !this.checkedDocumentCodes().has(doc.id.documentCode)).map(doc => doc.id.documentCode)
+      )
+    );
+  }
+
   private buildPayload() {
     const val = this.registrationForm.getRawValue();
 
-    // Generate current time string (HH:mm:ss)
     const now = new Date();
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
     const seconds = String(now.getSeconds()).padStart(2, '0');
     const currentTime = `${hours}:${minutes}:${seconds}`;
 
-    // Get current user from auth service or fallback to 'admin'
     const currentUser = this.authService.currentUser()?.username || 'admin';
+    this.setUncheckedDocumentCodes();
 
     return {
       applicant: {
@@ -402,15 +559,15 @@ export class MarriageRegistration implements OnInit {
           nochild: Number(val.groomChildrenCount) || 0,
           status1: "null",
           prmtDistrict: val.groomPermanentDistrict || '',
-          affidavitName: "null",
-          affidavitFname: "null",
-          affidavitDob: val.dateOfApplication,
-          affidavitAge: 0,
-          affidavitReligion: "null",
-          affidavitCast: "null",
-          affidavitOccupation: "null",
-          affidavitPresAddr: "null",
-          affidavitPrmtAddr: "null",
+          affidavitName: val.groomAffidavitName || '',
+          affidavitFname: val.groomAffidavitFName || '',
+          affidavitDob: val.groomAffidavitDob || val.dateOfApplication,
+          affidavitAge: this.calculateAge(val.groomAffidavitDob, val.dateOfApplication),
+          affidavitReligion: val.groomAffidavitReligion || '',
+          affidavitCast: val.groomAffidavitCaste || '',
+          affidavitOccupation: val.groomAffidavitOccupation || '',
+          affidavitPresAddr: val.groomAffidavitPresentAddress || '',
+          affidavitPrmtAddr: val.groomAffidavitPermanentAddress || '',
           sdoReport: "null",
           sdoRepDt: val.dateOfApplication,
           spReport: "null",
@@ -481,16 +638,16 @@ export class MarriageRegistration implements OnInit {
         othDistMoffRep: "null",
         placem: val.placeOfMarriage || '',
         mdate: val.dateOfApplication,
-        mtime: currentTime, 
-        muser: currentUser 
+        mtime: currentTime,
+        muser: currentUser
       },
       documentCodes: Array.from(this.checkedDocumentCodes()),
+      missingDocumentCodes: Array.from(this.uncheckedDocumentCodes()),
       certificateCd: this.currentCertificateCode(),
       samCentreCd: "1"
     };
   }
 
-  // ADD (POST)
   onAdd(): void {
     if (this.registrationForm.valid) {
       const payload = this.buildPayload();
@@ -498,10 +655,12 @@ export class MarriageRegistration implements OnInit {
         next: () => alert('Applicant Added Successfully!'),
         error: (err) => console.error('Error adding applicant:', err)
       });
+    } else {
+      this.registrationForm.markAllAsTouched();
+      alert('Please fill out all required fields correctly.');
     }
   }
 
-  // SAVE / UPDATE (PUT)
   onSave(): void {
     if (this.registrationForm.valid) {
       const val = this.registrationForm.getRawValue();
@@ -513,10 +672,12 @@ export class MarriageRegistration implements OnInit {
         next: () => alert('Applicant Updated Successfully!'),
         error: (err) => console.error('Error updating applicant:', err)
       });
+    } else {
+      this.registrationForm.markAllAsTouched();
+      alert('Please fix validation errors before saving.');
     }
   }
 
-  // DELETE (DELETE) with confirmation prompt
   onDelete(): void {
     const val = this.registrationForm.getRawValue();
     const compCode = val.computerCode;
@@ -549,5 +710,33 @@ export class MarriageRegistration implements OnInit {
 
   onExit(): void {
     this.router.navigate(['/dashboard']);
+  }
+  applyForCertificate(code: string): void {
+    this.router.navigate(['/apply', code]);
+  }
+
+  onPrintAcknowledgement(): void {
+    const payload: ReportRequest = {
+      reportName: "Acknowledgement slip application",
+      parameters: {
+        comp_code: this.registrationForm.get('computerCode')?.value || '',
+        year: this.registrationForm.get('year')?.value || new Date().getFullYear().toString(),
+      }
+    };
+
+    this.reportService.downloadReport(payload).subscribe({
+      next: (blob: Blob) => {
+        // Create a downloadable link for the blob
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'acknowledgement-slip.pdf'; // Adjust extension as needed
+        link.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed', err);
+      }
+    });
   }
 }

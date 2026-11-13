@@ -1,0 +1,28 @@
+/* Modern Theme Variables & Custom Styles matching Registration Form */
+.bg-navy {
+  background-color: #0f2537 !important;
+}
+
+.bg-gold {
+  background-color: #f39c12 !important;
+}
+
+.card {
+  border-radius: 0.5rem;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #3a93ff;
+  box-shadow: 0 0 0 0.2rem rgba(58, 147, 255, 0.25);
+}
+
+.table th {
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  background-color: #0f2537 !important;
+  color: #ffffff;
+}
+
+.table td {
+  font-size: 0.9rem;
+}

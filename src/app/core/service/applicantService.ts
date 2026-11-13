@@ -35,4 +35,8 @@ export class ApplicantService {
   deleteApplicant(compCode: string, year: string): Observable<any> {
     return this.http.delete(`${this.baseUrl}/marriage-applicants/${compCode}?year=${year}`, { headers: this.getHeaders() });
   }
+
+  searchApplicant(name: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/marriage-applicants/search?name=${name}`, { headers: this.getHeaders() });
+  }
 }

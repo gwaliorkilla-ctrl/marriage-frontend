@@ -24,3 +24,27 @@
   border-color: #0a2540;
   box-shadow: 0 0 0 0.2rem rgba(10, 37, 64, 0.15);
 }
+
+.service-header-item {
+  background-color: #ffffff;
+  border-left: 4px solid #ced4da ;
+  transition: all 0.2s ease-in-out;
+  min-height: 48px; /* Compact height control */
+}
+
+.service-header-item:hover {
+  background-color: #f8f9fa;
+  border-color: #0b5ed7 !important;
+}
+
+/* Highlight style when active */
+.service-header-item.active-certificate {
+  background-color: #e7f1ff !important;
+  border-color: #0d6efd !important;
+  border-left-width: 6px !important;
+  box-shadow: 0 0.125rem 0.25rem rgba(13, 110, 253, 0.15) !important;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}

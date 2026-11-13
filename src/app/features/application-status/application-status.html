@@ -1,0 +1,179 @@
+<div class="container py-4">
+  <form [formGroup]="filterForm" (ngSubmit)="onSearch()">
+    
+    <!-- Search & Filter Card -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-header bg-navy text-white py-3 px-4">
+        <h5 class="mb-0 fw-bold fs-6">Application Status & Management</h5>
+      </div>
+      <div class="card-body p-4 bg-light">
+        <div class="row g-3">
+          
+          <!-- Date Filter -->
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Application Date</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white">
+                <input type="checkbox" formControlName="filterByDate" class="form-check-input mt-0">
+              </span>
+              <input type="date" formControlName="applicationDate" class="form-control" [disabled]="!filterForm.get('filterByDate')?.value">
+            </div>
+          </div>
+
+          <!-- Comp Code & Year -->
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Comp. Code and Year</label>
+            <div class="row g-1">
+              <div class="col-7">
+                <input type="text" formControlName="compCode" class="form-control form-control-sm" placeholder="Comp Code">
+              </div>
+              <div class="col-5">
+                <input type="text" formControlName="year" class="form-control form-control-sm" placeholder="Year">
+              </div>
+            </div>
+          </div>
+
+          <!-- Certificate Dropdown -->
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Certificate Service</label>
+            <select formControlName="certificateCode" class="form-select form-select-sm kruti-dev-text">
+              <option value="">-- All Certificates --</option>
+              @for (cert of certificates(); track cert.certificateCode) {
+                <option [value]="cert.certificateCode">{{ cert.certificateDesc }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Applicant Name -->
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-muted">Groom / Bride Name</label>
+            <input type="text" formControlName="applicantName" class="form-control form-control-sm" placeholder="Search by name...">
+          </div>
+
+          <!-- Address & Search Button -->
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-muted">Permanent Address</label>
+            <div class="input-group input-group-sm">
+              <input type="text" formControlName="address" class="form-control" placeholder="Search by address...">
+              <button type="submit" class="btn btn-primary px-4 fw-semibold">SEARCH</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark bg-navy">
+              <tr>
+                <th class="py-3 px-2">Comp Code</th>
+                <th class="py-3 px-2">Application Date</th>
+                <th class="py-3 px-2">Groom Name</th>
+                <th class="py-3 px-2">Bride Name</th>
+                <th class="py-3 px-2">Groom Address</th>
+                <th class="py-3 px-2">Bride Address</th>
+              </tr>
+              <!-- Table Header Inline Filter Row -->
+              <tr class="bg-light border-bottom">
+                <th class="p-1">
+                  <input type="text" [ngModel]="tableCompCodeFilter()" (ngModelChange)="tableCompCodeFilter.set($event); currentPage.set(1)" [ngModelOptions]="{standalone: true}" class="form-control form-control-sm" placeholder="Code...">
+                </th>
+                <th class="p-1">
+                  <!-- Date column filter left blank -->
+                </th>
+                <th class="p-1">
+                  <input type="text" [ngModel]="tableGroomFilter()" (ngModelChange)="tableGroomFilter.set($event); currentPage.set(1)" [ngModelOptions]="{standalone: true}" class="form-control form-control-sm" placeholder="Groom...">
+                </th>
+                <th class="p-1">
+                  <input type="text" [ngModel]="tableBrideFilter()" (ngModelChange)="tableBrideFilter.set($event); currentPage.set(1)" [ngModelOptions]="{standalone: true}" class="form-control form-control-sm" placeholder="Bride...">
+                </th>
+                <th class="p-1">
+                  <input type="text" [ngModel]="tableGroomAddrFilter()" (ngModelChange)="tableGroomAddrFilter.set($event); currentPage.set(1)" [ngModelOptions]="{standalone: true}" class="form-control form-control-sm" placeholder="Groom addr...">
+                </th>
+                <th class="p-1">
+                  <input type="text" [ngModel]="tableBrideAddrFilter()" (ngModelChange)="tableBrideAddrFilter.set($event); currentPage.set(1)" [ngModelOptions]="{standalone: true}" class="form-control form-control-sm" placeholder="Bride addr...">
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loading()) {
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                    Loading records...
+                  </td>
+                </tr>
+              } @else {
+                @for (item of paginatedApplicants(); track (item.applicant?.id?.compCode || item.id?.compCode)) {
+                  <tr 
+                    [class.table-active]="selectedApplicant() === item" 
+                    (click)="selectApplicant(item); onEdit()" 
+                    (dblclick)="onEdit()" 
+                    style="cursor: pointer;">
+                    <td class="fw-semibold px-2">
+                      {{ item.applicant?.id?.compCode || item.id?.compCode }}
+                    </td>
+                    <td class="px-2">
+                      {{ item.applicant?.id?.dateOfApplication || item.id?.dateOfApplication || '-' }}
+                    </td>
+                    <td class="px-2 fw-semibold">
+                      {{ item.applicant?.groom?.name || item.groom?.name || '-' }}
+                    </td>
+                    <td class="px-2 fw-semibold">
+                      {{ item.applicant?.bride?.name || item.bride?.name || '-' }}
+                    </td>
+                    <td class="px-2 text-muted">
+                      {{ item.applicant?.groom?.presAddr || item.groom?.presAddr || item.applicant?.groom?.prmtAddr || item.groom?.prmtAddr || '-' }}
+                    </td>
+                    <td class="px-2 text-muted">
+                      {{ item.applicant?.bride?.presAddr || item.bride?.presAddr || item.applicant?.bride?.prmtAddr || item.bride?.prmtAddr || '-' }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No records found matching filters</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3 px-4 border-top">
+        <div class="d-flex align-items-center gap-3">
+          <span class="small text-muted">
+            Showing <strong>{{ filteredApplicants().length ? ((currentPage() - 1) * pageSize() + 1) : 0 }}</strong> 
+            to <strong>{{ ((currentPage() * pageSize()) < filteredApplicants().length) ? (currentPage() * pageSize()) : filteredApplicants().length }}</strong> 
+            of <strong>{{ filteredApplicants().length }}</strong> entries
+          </span>
+          
+          <select class="form-select form-select-sm" style="width: 95px;" [ngModel]="pageSize()" (ngModelChange)="pageSize.set(+$event); currentPage.set(1)" [ngModelOptions]="{standalone: true}">
+            <option [value]="50">50 / page</option>
+            <option [value]="100">100 / page</option>
+            <option [value]="250">250 / page</option>
+            <option [value]="500">500 / page</option>
+          </select>
+        </div>
+        
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn btn-outline-secondary px-3" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
+            Previous
+          </button>
+          <button type="button" class="btn btn-light border px-3 disabled text-dark fw-semibold">
+            Page {{ currentPage() }} of {{ totalPages() }}
+          </button>
+          <button type="button" class="btn btn-outline-secondary px-3" [disabled]="currentPage() >= totalPages()" (click)="goToPage(currentPage() + 1)">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </form>
+</div>

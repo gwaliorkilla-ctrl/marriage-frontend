@@ -1,10 +1,7 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { Certficates } from '../../core/config/config';
 import { CertificateService } from '../../core/service/certificateService';
-import { CertificateDetail } from '../../shared/model/certificate';
-import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -17,26 +14,14 @@ export class Dashboard implements OnInit {
   private certificateService = inject(CertificateService);
   private router = inject(Router);
 
-  certificateCodes = Certficates;
-  certificates = signal<CertificateDetail[]>([]);
+  certificates = this.certificateService.certificatesCache; // Read directly from service signal
   loading = signal<boolean>(true);
   errorMessage = signal<string>('');
 
   ngOnInit(): void {
-    this.loadAllCertificates();
-  }
-
-  loadAllCertificates(): void {
     this.loading.set(true);
-    this.errorMessage.set('');
-
-    const requests = this.certificateCodes.map(code => 
-      this.certificateService.getCertificateDetails(code)
-    );
-
-    forkJoin(requests).subscribe({
-      next: (results) => {
-        this.certificates.set(results);
+    this.certificateService.loadAllCertificates().subscribe({
+      next: () => {
         this.loading.set(false);
       },
       error: (err) => {
@@ -48,7 +33,6 @@ export class Dashboard implements OnInit {
   }
 
   applyForCertificate(code: string): void {
-    // Navigates to Marriage Registration with the selected code
     this.router.navigate(['/apply', code]);
   }
 }

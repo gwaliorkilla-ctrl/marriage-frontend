@@ -1,6 +1,34 @@
 <div class="container py-4">
+  @if (!loading() && certificates().length > 0) {
+  <div class="row g-3 mb-4 justify-content-center">
+    @for (cert of certificates(); track cert.certificateCode) {
+    <div class="col-lg-4 col-md-6">
+      <!-- Whole card is clickable with active class binding -->
+      <div
+        class="service-header-item h-100 shadow-sm border rounded-3 py-2 px-3 d-flex align-items-center justify-content-between cursor-pointer transition-all"
+        [class.active-certificate]="currentCertificateCode() === cert.certificateCode"
+        (click)="applyForCertificate(cert.certificateCode)">
+
+        <div class="kruti-dev-text fs-6 text-dark fw-semibold lh-sm mb-0">
+          {{ cert.certificateDesc }}
+        </div>
+
+        <!-- Action arrow or check icon indicating active status -->
+        <div class="ms-2">
+          @if (currentCertificateCode() === cert.certificateCode) {
+          <span class="badge bg-primary text-white fs-7">Active</span>
+          } @else {
+          <i class="bi bi-chevron-right text-muted fs-7"></i>
+          }
+        </div>
+
+      </div>
+    </div>
+    }
+  </div>
+  }
   <form [formGroup]="registrationForm">
-    
+
     <!-- Application Header Box -->
     <div class="card shadow-sm border-0 rounded-3 mb-4 bg-light">
       <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center py-2 px-3">
@@ -10,39 +38,50 @@
       <div class="card-body p-3">
         <div class="row g-3">
           <div class="col-md-3">
-            <label class="form-label small fw-semibold">District Name</label>
-              <select formControlName="districtName" class="form-select form-select-sm">
-                <option value="1723">Indore</option>
-              </select>
+            <label class="form-label small fw-semibold required-asterisk">District Name</label>
+            <select formControlName="districtName" class="form-select form-select-sm">
+              <option value="1723">Indore</option>
+            </select>
           </div>
           <div class="col-md-3">
-            <label class="form-label small fw-semibold">Date Of Application</label>
-            <input type="date" formControlName="dateOfApplication" class="form-control form-control-sm">
+            <label class="form-label small fw-semibold required-asterisk">Date Of Application</label>
+            <input type="text" formControlName="dateOfApplication" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-3">
             <label class="form-label small fw-semibold">Due Date</label>
-            <input type="date" formControlName="dueDate" class="form-control form-control-sm">
+            <input type="text" formControlName="dueDate" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-3">
-            <label class="form-label small fw-semibold">Date Of Marriage</label>
-            <input type="date" formControlName="dateOfMarriage" class="form-control form-control-sm">
+            <label class="form-label small fw-semibold required-asterisk">Date Of Marriage</label>
+            <input type="text" formControlName="dateOfMarriage" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-4">
-            <label class="form-label small fw-semibold">Place Of Marriage</label>
+            <label class="form-label small fw-semibold required-asterisk">Place Of Marriage</label>
             <input type="text" formControlName="placeOfMarriage" class="form-control form-control-sm">
           </div>
           <div class="col-md-4">
-            <label class="form-label small fw-semibold">Marriage Officer</label>
-            <input type="text" formControlName="marriageOfficer" class="form-control form-control-sm">
+            <label class="form-label small fw-semibold required-asterisk">Marriage Officer</label>
+            <select formControlName="marriageOfficer" class="form-select form-select-sm kruti-dev-text">
+              <option value="">Select Officer</option>
+              @for (officer of officers(); track officer.officerCode) {
+                @if(officer.currentYn === 'Y') {
+                  <option class="kruti-dev-text" [value]="officer.officerCode">{{ officer.officerName }}</option>
+                }
+              }
+            </select>
           </div>
           <div class="col-md-4">
             <div class="row g-2">
               <div class="col-6">
                 <label class="form-label small fw-semibold">Computer Code</label>
-                <input type="text" formControlName="computerCode" class="form-control form-control-sm bg-white" placeholder="Type to fetch...">
+                <input type="text" formControlName="computerCode" class="form-control form-control-sm bg-white"
+                  placeholder="Type to fetch...">
               </div>
               <div class="col-6">
-                <label class="form-label small fw-semibold">Year</label>
+                <label class="form-label small fw-semibold required-asterisk">Year</label>
                 <input type="text" formControlName="year" class="form-control form-control-sm bg-white">
               </div>
             </div>
@@ -72,319 +111,374 @@
 
     <!-- TAB 1: Groom Details -->
     @if (activeTab() === 0) {
-      <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-header bg-light border-bottom fw-bold text-navy py-2">BrideGroom Details</div>
-        <div class="card-body p-4">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Groom Name</label>
-              <input type="text" formControlName="groomName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Occupation</label>
-              <input type="text" formControlName="groomOccupation" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Father Name</label>
-              <input type="text" formControlName="groomFatherName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Permanent Address</label>
-              <input type="text" formControlName="groomPermanentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Father Name in Hindi</label>
-              <input type="text" formControlName="groomFatherNameHindi" class="form-control form-control-sm kruti-dev-text fs-6">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Permanent Address HINDI</label>
-              <input type="text" formControlName="groomPermanentAddressHindi" class="form-control form-control-sm kruti-dev-text fs-6">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Date Of Birth</label>
-              <input type="date" formControlName="groomDob" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-2">
-              <label class="form-label small fw-semibold">Age</label>
-              <input type="text" formControlName="groomAge" class="form-control form-control-sm bg-light">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Present Address</label>
-              <input type="text" formControlName="groomPresentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Religion</label>
-              <input type="text" formControlName="groomReligion" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Caste</label>
-              <input type="text" formControlName="groomCaste" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">District of Permanent Address</label>
-              <input type="text" formControlName="groomPermanentDistrict" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Nationality</label>
-              <input type="text" formControlName="groomNationality" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Groom Marital Status</label>
-              <select formControlName="groomMaritalStatus" class="form-select form-select-sm">
-                <option value="0">0 - Unmarried</option>
-                <option value="1">1 - Married</option>
-                <option value="2">2 - Widower</option>
-                <option value="3">3 - Divorced</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">First/Second/Third Marriage</label>
-              <input type="text" formControlName="groomMarriageSequence" class="form-control form-control-sm kruti-dev-text fs-6">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">No. Of Children</label>
-              <input type="number" formControlName="groomChildrenCount" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Groom Education</label>
-              <select formControlName="groomEducation" class="form-select form-select-sm">
-                <option value="">Select Education</option>
-                <option value="Graduate">Graduate</option>
-                <option value="Post Graduate">Post Graduate</option>
-                <option value="10th">10th</option>
-                <option value="12th">12th</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Subdivision</label>
-              <input type="text" formControlName="groomSubdivision" class="form-control form-control-sm">
-            </div>
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-header bg-light border-bottom fw-bold text-navy py-2">BrideGroom Details</div>
+      <div class="card-body p-4">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Groom Name</label>
+            <input type="text" formControlName="groomName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Occupation</label>
+            <input type="text" formControlName="groomOccupation" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Father Name</label>
+            <input type="text" formControlName="groomFatherName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Permanent Address</label>
+            <input type="text" formControlName="groomPermanentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Father Name in Hindi</label>
+            <input type="text" formControlName="groomFatherNameHindi"
+              class="form-control form-control-sm kruti-dev-text fs-6">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Permanent Address HINDI</label>
+            <input type="text" formControlName="groomPermanentAddressHindi"
+              class="form-control form-control-sm kruti-dev-text fs-6">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold required-asterisk">Date Of Birth</label>
+            <input type="text" formControlName="groomDob" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Age</label>
+            <input type="text" formControlName="groomAge" class="form-control form-control-sm bg-light">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Present Address</label>
+            <input type="text" formControlName="groomPresentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Religion</label>
+            <input type="text" formControlName="groomReligion" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Caste</label>
+            <input type="text" formControlName="groomCaste" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">District of Permanent Address</label>
+            <input type="text" formControlName="groomPermanentDistrict" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Nationality</label>
+            <select formControlName="groomNationality" class="form-select form-select-sm">
+              <option value="Indian">Indian</option>
+              <option value="NRI">NRI</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Groom Marital Status</label>
+            <select formControlName="groomMaritalStatus" class="form-select form-select-sm">
+              <option value="0">Unmarried</option>
+              <option value="1">Married</option>
+              <option value="2">Widower</option>
+              <option value="3">Divorced</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">First/Second/Third Marriage</label>
+            <input type="text" formControlName="groomMarriageSequence"
+              class="form-control form-control-sm kruti-dev-text fs-6">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">No. Of Children</label>
+            <input type="number" formControlName="groomChildrenCount" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Groom Education</label>
+            <select formControlName="groomEducation" class="form-select form-select-sm">
+              <option value="">Select Education</option>
+              <option value="Graduate">Graduate</option>
+              <option value="Post Graduate">Post Graduate</option>
+              <option value="10th">10th</option>
+              <option value="12th">12th</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Subdivision</label>
+            <input type="text" formControlName="groomSubdivision" class="form-control form-control-sm">
           </div>
         </div>
       </div>
+      @if(currentCertificateCode()=="47"){
+      <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Groom</div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Name</label>
+            <input type="text" formControlName="groomAffidavitName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Father/Husband Name</label>
+            <input type="text" formControlName="groomAffidavitFName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Occupation</label>
+            <input type="text" formControlName="groomAffidavitOccupation" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Date Of Birth</label>
+            <input type="text" formControlName="groomAffidavitDob" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Age</label>
+            <input type="text" formControlName="groomAffidavitAge" class="form-control form-control-sm bg-light">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Permanent Address</label>
+            <input type="text" formControlName="groomAffidavitPermanentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Present Address</label>
+            <input type="text" formControlName="groomAffidavitPresentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Religion</label>
+            <input type="text" formControlName="groomAffidavitReligion" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Caste</label>
+            <input type="text" formControlName="groomAffidavitCaste" class="form-control form-control-sm">
+          </div>
+        </div>
+      </div>
+      }
+    </div>
     }
 
     <!-- TAB 2: Bride Details -->
     @if (activeTab() === 1) {
-      <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Bride Details</div>
-        <div class="card-body p-4">
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Bride Name (OLD)</label>
-              <input type="text" formControlName="brideOldName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Occupation</label>
-              <input type="text" formControlName="brideOccupation" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Bride Name (NEW)</label>
-              <input type="text" formControlName="brideNewName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Permanent Address</label>
-              <input type="text" formControlName="bridePermanentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Father Name</label>
-              <input type="text" formControlName="brideFatherName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Present Address</label>
-              <input type="text" formControlName="bridePresentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Date Of Birth</label>
-              <input type="date" formControlName="brideDob" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-2">
-              <label class="form-label small fw-semibold">Age</label>
-              <input type="text" formControlName="brideAge" class="form-control form-control-sm bg-light">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Bride Status</label>
-              <select formControlName="brideMaritalStatus" class="form-select form-select-sm">
-                <option value="0">0 - Unmarried</option>
-                <option value="1">1 - Married</option>
-                <option value="2">2 - Widow</option>
-                <option value="3">3 - Divorced</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Bride Education</label>
-              <select formControlName="brideEducation" class="form-select form-select-sm">
-                <option value="">Select Education</option>
-                <option value="Graduate">Graduate</option>
-                <option value="Post Graduate">Post Graduate</option>
-                <option value="10th">10th</option>
-                <option value="12th">12th</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Religion</label>
-              <input type="text" formControlName="brideReligion" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Caste</label>
-              <input type="text" formControlName="brideCaste" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Consent for BRIDE</label>
-              <input type="text" formControlName="brideConsent" class="form-control form-control-sm kruti-dev-text fs-6">
-            </div>
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Bride Details</div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Bride Name (OLD)</label>
+            <input type="text" formControlName="brideOldName" class="form-control form-control-sm">
           </div>
-        </div>
-
-        <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Bride</div>
-        <div class="card-body p-4">
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Name</label>
-              <input type="text" formControlName="brideAffidavitName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Father/Husband Name</label>
-              <input type="text" formControlName="brideAffidavitFName" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Occupation</label>
-              <input type="text" formControlName="brideAffidavitOccupation" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Date Of Birth</label>
-              <input type="date" formControlName="brideAffidavitDob" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-2">
-              <label class="form-label small fw-semibold">Age</label>
-              <input type="text" formControlName="brideAffidavitAge" class="form-control form-control-sm bg-light">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Permanent Address</label>
-              <input type="text" formControlName="brideAffidavitPermanentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Present Address</label>
-              <input type="text" formControlName="brideAffidavitPresentAddress" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Religion</label>
-              <input type="text" formControlName="brideAffidavitReligion" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Caste</label>
-              <input type="text" formControlName="brideAffidavitCaste" class="form-control form-control-sm">
-            </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Occupation</label>
+            <input type="text" formControlName="brideOccupation" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Bride Name (NEW)</label>
+            <input type="text" formControlName="brideNewName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Permanent Address</label>
+            <input type="text" formControlName="bridePermanentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Father Name</label>
+            <input type="text" formControlName="brideFatherName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Present Address</label>
+            <input type="text" formControlName="bridePresentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold required-asterisk">Date Of Birth</label>
+            <input type="text" formControlName="brideDob" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Age</label>
+            <input type="text" formControlName="brideAge" class="form-control form-control-sm bg-light">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Bride Status</label>
+            <select formControlName="brideMaritalStatus" class="form-select form-select-sm">
+              <option value="0">0 - Unmarried</option>
+              <option value="1">1 - Married</option>
+              <option value="2">2 - Widow</option>
+              <option value="3">3 - Divorced</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Bride Education</label>
+            <select formControlName="brideEducation" class="form-select form-select-sm">
+              <option value="">Select Education</option>
+              <option value="Graduate">Graduate</option>
+              <option value="Post Graduate">Post Graduate</option>
+              <option value="10th">10th</option>
+              <option value="12th">12th</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Religion</label>
+            <input type="text" formControlName="brideReligion" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold required-asterisk">Caste</label>
+            <input type="text" formControlName="brideCaste" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold required-asterisk">Consent for BRIDE</label>
+            <input type="text" formControlName="brideConsent" class="form-control form-control-sm kruti-dev-text fs-6">
           </div>
         </div>
       </div>
+      @if(currentCertificateCode()=="47"){
+      <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Bride</div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Name</label>
+            <input type="text" formControlName="brideAffidavitName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Father/Husband Name</label>
+            <input type="text" formControlName="brideAffidavitFName" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Occupation</label>
+            <input type="text" formControlName="brideAffidavitOccupation" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Date Of Birth</label>
+            <input type="text" formControlName="brideAffidavitDob" class="form-control form-control-sm" bsDatepicker
+              [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Age</label>
+            <input type="text" formControlName="brideAffidavitAge" class="form-control form-control-sm bg-light">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Permanent Address</label>
+            <input type="text" formControlName="brideAffidavitPermanentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Present Address</label>
+            <input type="text" formControlName="brideAffidavitPresentAddress" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Religion</label>
+            <input type="text" formControlName="brideAffidavitReligion" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Caste</label>
+            <input type="text" formControlName="brideAffidavitCaste" class="form-control form-control-sm">
+          </div>
+        </div>
+      </div>
+      }
+    </div>
     }
 
     <!-- TAB 3: Priest & Dynamic API Categorized Document Checklists -->
     @if (activeTab() === 2) {
-      <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-body p-4">
-          <div class="row g-4 mb-4">
-            
-            <!-- Priest Details -->
-            <div class="col-md-6">
-              <div class="border rounded-3 p-3 h-100 bg-light">
-                <h6 class="fw-bold text-navy fs-7 mb-3">Priest Detail</h6>
-                <div class="mb-2">
-                  <label class="form-label small fw-semibold">Priest Name</label>
-                  <input type="text" formControlName="priestName" class="form-control form-control-sm">
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small fw-semibold">Priest Father's Name</label>
-                  <input type="text" formControlName="priestFatherName" class="form-control form-control-sm">
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small fw-semibold">Age</label>
-                  <input type="number" formControlName="priestAge" class="form-control form-control-sm" style="max-width: 120px;">
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small fw-semibold">Present Address</label>
-                  <input type="text" formControlName="priestPresentAddress" class="form-control form-control-sm">
-                </div>
-                <div>
-                  <label class="form-label small fw-semibold">Permanent Address</label>
-                  <input type="text" formControlName="priestPermanentAddress" class="form-control form-control-sm">
-                </div>
-              </div>
-            </div>
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-body p-4">
+        <div class="row g-4 mb-4">
 
-            <!-- Challan Details -->
-            <div class="col-md-6">
-              <div class="border rounded-3 p-3 h-100 bg-light">
-                <h6 class="fw-bold text-navy fs-7 mb-3">Challan Detail</h6>
-                <div class="row g-2 mb-2">
-                  <div class="col-6">
-                    <label class="form-label small fw-semibold">Challan No</label>
-                    <input type="text" formControlName="challanNo" class="form-control form-control-sm">
-                  </div>
-                  <div class="col-6">
-                    <label class="form-label small fw-semibold">Challan Date</label>
-                    <input type="date" formControlName="challanDate" class="form-control form-control-sm">
-                  </div>
-                </div>
-                <div>
-                  <label class="form-label small fw-semibold">Challan Amount</label>
-                  <input type="number" formControlName="challanAmount" class="form-control form-control-sm">
-                </div>
+          <!-- Priest Details -->
+           @if(currentCertificateCode()=="47"){
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-light">
+              <h6 class="fw-bold text-navy fs-7 mb-3">Priest Detail</h6>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold required-asterisk">Priest Name</label>
+                <input type="text" formControlName="priestName" class="form-control form-control-sm">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Priest Father's Name</label>
+                <input type="text" formControlName="priestFatherName" class="form-control form-control-sm">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold required-asterisk">Age</label>
+                <input type="number" formControlName="priestAge" class="form-control form-control-sm"
+                  style="max-width: 120px;">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold required-asterisk">Present Address</label>
+                <input type="text" formControlName="priestPresentAddress" class="form-control form-control-sm">
+              </div>
+              <div>
+                <label class="form-label small fw-semibold">Permanent Address</label>
+                <input type="text" formControlName="priestPermanentAddress" class="form-control form-control-sm">
               </div>
             </div>
           </div>
-
-          <!-- Dynamic API Categorized Document Checklists -->
-          <div class="border rounded-3 p-4 bg-white">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-              <h6 class="fw-bold text-navy mb-0">
-                संलग्न दस्तावेज की सूची (Required Documents Checklist)
-              </h6>
-              <span class="badge bg-light text-dark border">Code {{ currentCertificateCode() }}</span>
+          }
+          <!-- Challan Details -->
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-light">
+              <h6 class="fw-bold text-navy fs-7 mb-3">Challan Detail</h6>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold required-asterisk">Challan No</label>
+                  <input type="text" formControlName="challanNo" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold required-asterisk">Challan Date</label>
+                  <input type="text" formControlName="challanDate" class="form-control form-control-sm" bsDatepicker
+                    [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
+                </div>
+              </div>
+              <div>
+                <label class="form-label small fw-semibold required-asterisk">Challan Amount</label>
+                <input type="number" formControlName="challanAmount" class="form-control form-control-sm">
+              </div>
             </div>
+          </div>
+        </div>
 
-            @if (documentsLoading()) {
-              <div class="text-center py-4">
-                <div class="spinner-border spinner-border-sm text-navy" role="status"></div>
-                <span class="ms-2 small text-muted">Loading documents and categories...</span>
-              </div>
-            } @else {
-              <div class="row g-3">
-                @for (group of groupedDocuments(); track group[0]) {
-                  <div class="col-md-6">
-                    <div class="border rounded-3 p-3 bg-light h-100">
-                      <!-- Category Description headline without text-uppercase -->
-                      <div class="fw-bold text-navy small mb-2 pb-1 border-bottom kruti-dev-text fs-5">
-                        {{ group[0] }}
-                      </div>
-                      <div class="d-flex flex-column gap-2 mt-2">
-                        @for (doc of group[1]; track doc.id.documentCode) {
-                          <div class="form-check">
-                            <input type="checkbox" 
-                                   class="form-check-input" 
-                                   [id]="'doc-' + doc.id.documentCode"
-                                   [checked]="isDocumentChecked(doc.id.documentCode)"
-                                   (change)="onDocumentToggle(doc.id.documentCode, $event)">
-                            <label class="form-check-label small kruti-dev-text fw-medium text-dark lh-sm fs-6" [for]="'doc-' + doc.id.documentCode">
-                              {{ doc.documentDesc?.documentDesc || 'Loading description...' }}
-                            </label>
-                          </div>
-                        }
-                      </div>
-                    </div>
+        <!-- Dynamic API Categorized Document Checklists -->
+        <div class="border rounded-3 p-4 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h6 class="fw-bold text-navy mb-0">
+              संलग्न दस्तावेज की सूची (Required Documents Checklist)
+            </h6>
+            <span class="badge bg-light text-dark border">Code {{ currentCertificateCode() }}</span>
+          </div>
+
+          @if (documentsLoading()) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-navy" role="status"></div>
+            <span class="ms-2 small text-muted">Loading documents and categories...</span>
+          </div>
+          } @else {
+          <div class="row g-3">
+            @for (group of groupedDocuments(); track group[0]) {
+            <div class="col-md-6">
+              <div class="border rounded-3 p-3 bg-light h-100">
+                <div class="fw-bold text-navy small mb-2 pb-1 border-bottom kruti-dev-text fs-5">
+                  {{ group[0] }}
+                </div>
+                <div class="d-flex flex-column gap-2 mt-2">
+                  @for (doc of group[1]; track doc.id.documentCode) {
+                  <div class="form-check">
+                    <input type="checkbox" class="form-check-input" [id]="'doc-' + doc.id.documentCode"
+                      [checked]="isDocumentChecked(doc.id.documentCode)"
+                      (change)="onDocumentToggle(doc.id.documentCode, $event)">
+                    <label class="form-check-label small kruti-dev-text fw-medium text-dark lh-sm fs-6"
+                      [for]="'doc-' + doc.id.documentCode">
+                      {{ doc.documentDesc?.documentDesc || 'Loading description...' }}
+                    </label>
                   </div>
-                } @empty {
-                  <div class="col-12 text-center py-3 text-muted small">
-                    No document categories configured for certificate code {{ currentCertificateCode() }}.
-                  </div>
-                }
+                  }
+                </div>
               </div>
+            </div>
+            } @empty {
+            <div class="col-12 text-center py-3 text-muted small">
+              No document categories configured for certificate code {{ currentCertificateCode() }}.
+            </div>
             }
           </div>
-
+          }
         </div>
+
       </div>
+    </div>
     }
 
     <!-- Bottom Action Toolbar -->
@@ -396,27 +490,33 @@
 
         <div class="d-flex gap-2">
           <!-- ADD: Disabled if Computer Code is NOT empty -->
-          <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" [disabled]="hasComputerCode()" (click)="onAdd()">
+          <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" [disabled]="hasComputerCode()"
+            (click)="onAdd()">
             ADD
           </button>
 
           <!-- SAVE: Disabled if Computer Code IS empty -->
-          <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" [disabled]="!hasComputerCode()" (click)="onSave()">
+          <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" [disabled]="!hasComputerCode()"
+            (click)="onSave()">
             SAVE
           </button>
 
           <!-- DELETE: Disabled if Computer Code IS empty, prompts confirmation -->
-          <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" [disabled]="!hasComputerCode()" (click)="onDelete()">
+          <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" [disabled]="!hasComputerCode()"
+            (click)="onDelete()">
             DELETE
           </button>
-
+          <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onClearForm()">
+            CLEAR
+          </button>
           <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onExit()">
             EXIT
           </button>
+          
         </div>
 
-        <button type="button" class="btn btn-gov-primary btn-sm px-3">
-          PRINT FORM and Order Sheet
+        <button type="button" class="btn btn-gov-primary btn-sm px-3" (click)="onPrintAcknowledgement()" [disabled]="!hasComputerCode()">
+          PRINT ACKNOWLEDGEMENT RECEIPT
         </button>
       </div>
     </div>

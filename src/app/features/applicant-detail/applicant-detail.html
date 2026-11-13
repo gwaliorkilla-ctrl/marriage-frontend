@@ -1,0 +1,157 @@
+<div class="container py-4">
+  <form [formGroup]="detailForm">
+    
+    <!-- Main Card -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-header bg-navy text-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold fs-6">Screen for Issuing / Updating Status of Application</h5>
+        <span class="badge bg-light text-dark fw-semibold">Comp Code: {{ detailForm.get('compCode')?.value }}</span>
+      </div>
+
+      <div class="card-body p-4 bg-light">
+        
+        <!-- Top Row Info (Read-Only) -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-muted">Groom & Bride Name</label>
+            <div class="row g-2">
+              <div class="col-6">
+                <input type="text" formControlName="groomName" class="form-control form-control-sm bg-white" placeholder="Groom Name">
+              </div>
+              <div class="col-6">
+                <input type="text" formControlName="brideName" class="form-control form-control-sm bg-white" placeholder="Bride Name">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Comp. Code & Year</label>
+            <div class="row g-1">
+              <div class="col-7">
+                <input type="text" formControlName="compCode" class="form-control form-control-sm bg-white">
+              </div>
+              <div class="col-5">
+                <input type="text" formControlName="year" class="form-control form-control-sm bg-white">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Application Date</label>
+            <input type="date" formControlName="applicationDate" class="form-control form-control-sm bg-white">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-muted">Permanent Address (Groom / Bride)</label>
+            <div class="row g-2">
+              <div class="col-6">
+                <input type="text" formControlName="groomAddress" class="form-control form-control-sm bg-white" placeholder="Groom Address">
+              </div>
+              <div class="col-6">
+                <input type="text" formControlName="brideAddress" class="form-control form-control-sm bg-white" placeholder="Bride Address">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Certificate Service</label>
+            <select formControlName="certificateCode" class="form-select form-select-sm bg-white kruti-dev-text">
+              @for (cert of certificates(); track cert.certificateCode) {
+                <option [value]="cert.certificateCode">{{ cert.certificateDesc }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Date of Marriage</label>
+            <input type="date" formControlName="dom" class="form-control form-control-sm bg-white">
+          </div>
+
+          <div class="col-md-12">
+            <label class="form-label small fw-semibold text-muted">Place of Marriage</label>
+            <input type="text" formControlName="pom" class="form-control form-control-sm bg-white">
+          </div>
+        </div>
+
+        <!-- Groom & Bride Status Section (Editable) -->
+        <div class="row g-4 mb-4">
+          <!-- Groom Status Card -->
+          <div class="col-md-6">
+            <div class="card border bg-white p-3 rounded-3">
+              <h6 class="fw-bold text-primary mb-3 fs-7">Groom Status</h6>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SDO Report</label>
+                  <select formControlName="groomSdoReport" class="form-select form-select-sm kruti-dev-text">
+                    <option value="">-- Select Status --</option>
+                    @for (st of statuses(); track st.statusCode) {
+                      <option [value]="st.statusCode">{{ st.statusDescription || st.mydesc }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SDO Report Date</label>
+                  <input type="date" formControlName="groomSdoRepDt" class="form-control form-control-sm">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bride Status Card -->
+          <div class="col-md-6">
+            <div class="card border bg-white p-3 rounded-3">
+              <h6 class="fw-bold text-primary mb-3 fs-7">Bride Status</h6>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SDO Report</label>
+                  <select formControlName="brideSdoReport" class="form-select form-select-sm kruti-dev-text">
+                    <option value="">-- Select Status --</option>
+                    @for (st of statuses(); track st.statusCode) {
+                      <option [value]="st.statusCode">{{ st.statusDescription || st.mydesc }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SDO Report Date</label>
+                  <input type="date" formControlName="brideSdoRepDt" class="form-control form-control-sm">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embassy NOC Details Section (Shown only if groom nationality is NRI) -->
+        @if (isGroomNri()) {
+          <div class="card border bg-white p-3 rounded-3 mb-4">
+            <h6 class="fw-bold text-primary mb-3 fs-7">Embassy NOC Details</h6>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small text-muted">Embassy NOC Status</label>
+                <select formControlName="ambNocStatus" class="form-select form-select-sm">
+                  <option value="">-- Select --</option>
+                  <option value="Received">Received</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small text-muted">Remarks / Details</label>
+                <input type="text" formControlName="ambNocRemarks" class="form-control form-control-sm" placeholder="Remarks">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small text-muted">NOC Receipt Date</label>
+                <input type="date" formControlName="ambNocDt" class="form-control form-control-sm">
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Final Status Update Button -->
+        <div class="text-center">
+          <button type="button" class="btn btn-dark px-5 fw-semibold shadow-sm" (click)="onFinalStatusUpdate()">Final Status Update</button>
+        </div>
+
+      </div>
+    </div>
+
+  </form>
+</div>
