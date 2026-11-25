@@ -12,9 +12,11 @@ import { catchError, map } from 'rxjs/operators';
 import { CertificateService } from '../../core/service/certificateService';
 import { CertificateDetail } from '../../shared/model/certificate';
 import { OfficerService } from '../../core/service/officerService';
+import { SubdivisionService } from '../../core/service/subdivisionService';
 import { Officer } from '../../shared/model/officer';
 import { ReportRequest } from '../../core/service/reportService';
 import { ReportService } from '../../core/service/reportService';
+import { SubDivision } from '../../shared/model/subdivision';
 
 @Component({
   selector: 'app-marriage-registration',
@@ -29,7 +31,9 @@ export class MarriageRegistration implements OnInit {
   loading = signal<boolean>(true);
   private certificateService = inject(CertificateService);
   private officerService = inject(OfficerService);
+  private subdivisionService = inject(SubdivisionService);
   officers = signal<Officer[]>([]);
+  subdivisions = signal<SubDivision[]>([]);
   certificates = signal<CertificateDetail[]>([]);
   private documentService = inject(DocumentService);
   private applicantService = inject(ApplicantService);
@@ -47,6 +51,7 @@ export class MarriageRegistration implements OnInit {
 
   // Track computer code presence for button control states
   hasComputerCode = signal<boolean>(false);
+  private modal = signal<boolean>(false);
 
   currentCertificate = computed(() => {
     const code = this.currentCertificateCode();
@@ -76,6 +81,7 @@ export class MarriageRegistration implements OnInit {
     dateOfMarriage: ['', Validators.required],
     placeOfMarriage: ['', Validators.required],
     marriageOfficer: [0, [Validators.required, Validators.min(1)]],
+    subdivisionCd: [0, Validators.required], // Added subdivision control
 
     // Groom Details
     groomName: ['', [Validators.required, Validators.minLength(2)]],
@@ -95,7 +101,6 @@ export class MarriageRegistration implements OnInit {
     groomPermanentDistrict: ['', Validators.required],
     groomMaritalStatus: [0, Validators.required],
     groomEducation: ['', Validators.required],
-    groomSubdivision: [''],
 
     groomAffidavitName: [''],
     groomAffidavitFName: [''],
@@ -156,6 +161,7 @@ export class MarriageRegistration implements OnInit {
         this.currentCertificateCode.set(code);
         this.fetchRequiredDocuments(code);
         this.fetchOfficers();
+        this.fetchSubdivisions();
         this.certificateService.loadAllCertificates().subscribe(() => {
           this.certificates.set(this.certificateService.certificatesCache());
           this.loading.set(false);
@@ -174,6 +180,14 @@ export class MarriageRegistration implements OnInit {
         this.onClearForm();
       } else {
         const year = this.registrationForm.get('year')?.value || new Date().getFullYear().toString();
+        this.fetchApplicantDetails(compCode, year);
+      }
+    });
+
+    // 3. Watch year changes: fetch applicant if computer code is present
+    this.registrationForm.get('year')?.valueChanges.subscribe(year => {
+      const compCode = this.registrationForm.get('computerCode')?.value;
+      if (compCode) {
         this.fetchApplicantDetails(compCode, year);
       }
     });
@@ -241,6 +255,7 @@ export class MarriageRegistration implements OnInit {
       dateOfMarriage: '',
       placeOfMarriage: '',
       marriageOfficer: 0,
+      subdivisionCd: 0,
 
       // Groom
       groomName: '',
@@ -334,6 +349,7 @@ export class MarriageRegistration implements OnInit {
             dateOfMarriage: app.dom || '',
             placeOfMarriage: app.pom || '',
             marriageOfficer: app.markedToOfficerCode || 0,
+            subdivisionCd: app.subdivisionCd || 0,
 
             // Groom
             groomName: groom.name || '',
@@ -492,6 +508,23 @@ export class MarriageRegistration implements OnInit {
       }
     });
   }
+  fetchSubdivisions(): void {
+    console.log('Fetching subdivisions...');
+    this.subdivisionService.getSubdivisions().subscribe({
+      next: (response: SubDivision[] | any[]) => {
+        if (!response || response.length === 0) {
+          this.subdivisions.set([]);
+          return;
+        }
+        console.log('Fetched subdivisions:', response);
+        this.subdivisions.set(response);
+      },
+      error: (err: any) => {
+        console.error('Error fetching subdivisions:', err);
+        this.subdivisions.set([]);
+      }
+    });
+  }
   private calculateAge(dobString: string, refDateString?: string): number {
     if (!dobString) return 0;
     const dob = new Date(dobString);
@@ -537,7 +570,6 @@ export class MarriageRegistration implements OnInit {
         challanDate: val.challanDate || val.dateOfApplication,
         challanAmt: Number(val.challanAmount) || 0,
         districtCode: Number(val.districtName) || 0,
-        subdivisionCd: 0,
         samCentreCd: 0,
         groom: {
           name: val.groomName || '',
@@ -568,9 +600,9 @@ export class MarriageRegistration implements OnInit {
           affidavitOccupation: val.groomAffidavitOccupation || '',
           affidavitPresAddr: val.groomAffidavitPresentAddress || '',
           affidavitPrmtAddr: val.groomAffidavitPermanentAddress || '',
-          sdoReport: "null",
+          sdoReport: "Not Received",
           sdoRepDt: val.dateOfApplication,
-          spReport: "null",
+          spReport: "Not Received",
           spRepDt: val.dateOfApplication,
           fnameH: val.groomFatherNameHindi || '',
           prmtAddrH: val.groomPermanentAddressHindi || ''
@@ -605,9 +637,9 @@ export class MarriageRegistration implements OnInit {
           affidavitOccupation: val.brideAffidavitOccupation || '',
           affidavitPresAddr: val.brideAffidavitPresentAddress || '',
           affidavitPrmtAddr: val.brideAffidavitPermanentAddress || '',
-          sdoReport: "null",
+          sdoReport: "Not Received",
           sdoRepDt: val.dateOfApplication,
-          spReport: "null",
+          spReport: "Not Received",
           spRepDt: val.dateOfApplication,
           fnameH: "null",
           prmtAddrH: "null"
@@ -620,6 +652,7 @@ export class MarriageRegistration implements OnInit {
           prmtAddr: val.priestPermanentAddress || ''
         },
         markedToOfficerCode: Number(val.marriageOfficer) || 0,
+        subdivisionCd: Number(val.subdivisionCd) || 0,
         dueDate: val.dueDate || val.dateOfApplication,
         status: 0,
         dispatchNo: "null",
@@ -634,7 +667,7 @@ export class MarriageRegistration implements OnInit {
         pressRelDt: val.dateOfApplication,
         ambNocDt: val.dateOfApplication,
         othDistMoffDt: val.dateOfApplication,
-        ambNocStatus: "null",
+        ambNocStatus: "Pending",
         othDistMoffRep: "null",
         placem: val.placeOfMarriage || '',
         mdate: val.dateOfApplication,
@@ -715,9 +748,9 @@ export class MarriageRegistration implements OnInit {
     this.router.navigate(['/apply', code]);
   }
 
-  onPrintAcknowledgement(): void {
+  onPrintDocument(reportName: string): void {
     const payload: ReportRequest = {
-      reportName: "Acknowledgement slip application",
+      reportName: reportName,
       parameters: {
         comp_code: this.registrationForm.get('computerCode')?.value || '',
         year: this.registrationForm.get('year')?.value || new Date().getFullYear().toString(),
@@ -730,7 +763,7 @@ export class MarriageRegistration implements OnInit {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'acknowledgement-slip.pdf'; // Adjust extension as needed
+        link.download = `${reportName.replace(/\s+/g, '-')}.pdf`; // Adjust extension as needed
         link.click();
         window.URL.revokeObjectURL(url);
       },

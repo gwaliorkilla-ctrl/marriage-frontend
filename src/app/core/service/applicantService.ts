@@ -2,14 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './authService';
-
+import { backendUrl } from '../config/config';
 @Injectable({
   providedIn: 'root'
 })
 export class ApplicantService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private baseUrl = 'http://localhost:8080/api';
+  private baseUrl = `${backendUrl}/api`;
 
   private getHeaders(): HttpHeaders {
     const token = this.authService.token();

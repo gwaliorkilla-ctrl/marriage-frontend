@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './authService';
+import { backendUrl } from '../config/config';
 
 export interface ReportRequest {
   reportName: string;
@@ -17,7 +18,7 @@ export interface ReportRequest {
 export class ReportService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private baseUrl = 'http://localhost:8080/api';
+  private baseUrl = `${backendUrl}/api`;
 
   downloadReport(requestPayload: ReportRequest): Observable<Blob> {
     const token = this.authService.token();

@@ -82,16 +82,31 @@
               <div class="row g-2">
                 <div class="col-md-6">
                   <label class="form-label small text-muted">SDO Report</label>
-                  <select formControlName="groomSdoReport" class="form-select form-select-sm kruti-dev-text">
+                  <select formControlName="groomSdoReport" class="form-select form-select-sm">
                     <option value="">-- Select Status --</option>
-                    @for (st of statuses(); track st.statusCode) {
-                      <option [value]="st.statusCode">{{ st.statusDescription || st.mydesc }}</option>
-                    }
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Not Received">Not Received</option>
+                    <option value="Time Limit Over">Time Limit Over</option>
                   </select>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label small text-muted">SDO Report Date</label>
                   <input type="date" formControlName="groomSdoRepDt" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SP Report</label>
+                  <select formControlName="groomSpReport" class="form-select form-select-sm">
+                    <option value="">-- Select Status --</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Not Received">Not Received</option>
+                    <option value="Time Limit Over">Time Limit Over</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SP Report Date</label>
+                  <input type="date" formControlName="groomSpRepDt" class="form-control form-control-sm">
                 </div>
               </div>
             </div>
@@ -104,16 +119,31 @@
               <div class="row g-2">
                 <div class="col-md-6">
                   <label class="form-label small text-muted">SDO Report</label>
-                  <select formControlName="brideSdoReport" class="form-select form-select-sm kruti-dev-text">
+                  <select formControlName="brideSdoReport" class="form-select form-select-sm">
                     <option value="">-- Select Status --</option>
-                    @for (st of statuses(); track st.statusCode) {
-                      <option [value]="st.statusCode">{{ st.statusDescription || st.mydesc }}</option>
-                    }
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Not Received">Not Received</option>
+                    <option value="Time Limit Over">Time Limit Over</option>
                   </select>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label small text-muted">SDO Report Date</label>
                   <input type="date" formControlName="brideSdoRepDt" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SP Report</label>
+                  <select formControlName="brideSpReport" class="form-select form-select-sm">
+                    <option value="">-- Select Status --</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Not Received">Not Received</option>
+                    <option value="Time Limit Over">Time Limit Over</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">SP Report Date</label>
+                  <input type="date" formControlName="brideSpRepDt" class="form-control form-control-sm">
                 </div>
               </div>
             </div>
@@ -147,11 +177,73 @@
 
         <!-- Final Status Update Button -->
         <div class="text-center">
-          <button type="button" class="btn btn-dark px-5 fw-semibold shadow-sm" (click)="onFinalStatusUpdate()">Final Status Update</button>
+          <button type="button" class="btn btn-dark px-5 fw-semibold shadow-sm" (click)="onStatusUpdate()">Update Status</button>
         </div>
 
       </div>
     </div>
+    <!-- Dispatch / Status Update Modal matching reference image -->
+    @if(modal()) {
+      <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content p-4 bg-light rounded-3 shadow">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="modal-title fw-bold fs-6">Update Final Status</h5>
+              <button type="button" class="btn-close" aria-label="Close" (click)="modal.set(false)"></button>
+            </div>
 
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Current Status</label>
+                <select formControlName="status" class="form-select form-select-sm kruti-dev-text">
+                  <option value="">----</option>
+                  @for (status of statuses(); track status.statusCode) {
+                    <option [value]="status.statusCode">{{ status.statusDescription }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Reason (Where applicable)</label>
+                <input type="text" formControlName="statusReason" class="form-control form-control-sm" placeholder="Enter reason if applicable">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Serial Number / Page Vol</label>
+                <input type="text" formControlName="dispatchNo" class="form-control form-control-sm" placeholder="Pg Vol">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Dispatch / Resolution Date</label>
+                <input type="date" formControlName="dispatchDate" class="form-control form-control-sm">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Issuing Authority</label>
+                <select formControlName="issuingOfficerCode" class="form-select form-select-sm">
+                  <option value="">----</option>
+                  @for (officer of officers(); track officer.officerCode) {
+                    @if(officer.currentYn === 'Y') {
+                      <option class="kruti-dev-text" [value]="officer.officerCode">{{ officer.officerName }}</option>
+                    }
+                  }
+                </select>
+
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold text-muted">Date of Forwarding / Submitting to Applicant</label>
+                <input type="date" formControlName="applCollectionDate" class="form-control form-control-sm">
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <button type="button" class="btn btn-secondary btn-sm px-4" (click)="modal.set(false)">Cancel</button>
+              <button type="button" class="btn btn-primary btn-sm px-4" (click)="onFinalStatusUpdate()">OK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   </form>
 </div>

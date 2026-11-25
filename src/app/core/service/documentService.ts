@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DocumentCategory,DocumentResponse } from '../../shared/model/document-category';
 import { AuthService } from './authService';
+import { backendUrl } from '../config/config';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +11,7 @@ import { AuthService } from './authService';
 export class DocumentService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private baseUrl = 'http://localhost:8080/api';
+  private baseUrl = `${backendUrl}/api`;
 
   getDocumentCategories(certificateCode: string): Observable<DocumentCategory[]> {
     const token = this.authService.token();

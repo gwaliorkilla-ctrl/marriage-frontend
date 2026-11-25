@@ -6,6 +6,8 @@ import { ApplicantService } from '../../core/service/applicantService';
 import { CertificateService } from '../../core/service/certificateService';
 import { StatusApplService, StatusAppl } from '../../core/service/statusApplService';
 import { CertificateDetail } from '../../shared/model/certificate';
+import { Officer } from '../../shared/model/officer';
+import { OfficerService } from '../../core/service/officerService';
 
 @Component({
   selector: 'app-applicant-detail',
@@ -20,12 +22,16 @@ export class ApplicantDetail implements OnInit {
   private fb = inject(FormBuilder);
   private applicantService = inject(ApplicantService);
   private certificateService = inject(CertificateService);
+  private officerService = inject(OfficerService);
   private statusApplService = inject(StatusApplService);
+  private modal = signal<boolean>(false);
+  officers = signal<Officer[]>([]);
 
   certificates = signal<CertificateDetail[]>([]);
   statuses = signal<StatusAppl[]>([]);
   loading = signal<boolean>(false);
   applicantData = signal<any | null>(null);
+  applicantWholeData = signal<any | null>(null);
 
   detailForm: FormGroup = this.fb.group({
     compCode: [{ value: '', disabled: true }],
@@ -40,11 +46,21 @@ export class ApplicantDetail implements OnInit {
     pom: [{ value: '', disabled: true }],
     groomSdoReport: [''],
     groomSdoRepDt: [''],
+    groomSpReport: [''],
+    groomSpRepDt: [''],
     brideSdoReport: [''],
     brideSdoRepDt: [''],
+    brideSpReport: [''],
+    brideSpRepDt: [''],
     ambNocStatus: [''],
     ambNocDt: [''],
-    ambNocRemarks: ['']
+    ambNocRemarks: [''],
+    status: [''],
+    statusReason: [''],
+    dispatchNo: [''],
+    dispatchDate: [''],
+    issuingOfficerCode: [''],
+    applCollectionDate: ['']
   });
 
   // Check if groom is NRI based on nationality or affidavit nationality
@@ -69,7 +85,7 @@ export class ApplicantDetail implements OnInit {
 
     const compCode = this.route.snapshot.paramMap.get('compCode');
     const year = this.route.snapshot.paramMap.get('year');
-
+    this.fetchOfficers();
     if (compCode && year) {
       this.fetchDetail(compCode, year);
     }
@@ -82,7 +98,8 @@ export class ApplicantDetail implements OnInit {
         this.loading.set(false);
         if (res) {
           const app = res.applicant || res;
-          this.applicantData.set(res);
+          this.applicantData.set(app);
+          this.applicantWholeData.set(res);
           this.patchForm(app);
         }
       },
@@ -92,7 +109,22 @@ export class ApplicantDetail implements OnInit {
       }
     });
   }
-
+  fetchOfficers(): void {
+    this.officerService.getOfficers().subscribe({
+      next: (response: Officer[] | any[]) => {
+        if (!response || response.length === 0) {
+          this.officers.set([]);
+          return;
+        }
+        console.log('Fetched officers:', response);
+        this.officers.set(response);
+      },
+      error: (err: any) => {
+        console.error('Error fetching officers:', err);
+        this.officers.set([]);
+      }
+    });
+  }
   patchForm(app: any): void {
     this.detailForm.patchValue({
       compCode: app.id?.compCode || '',
@@ -105,36 +137,73 @@ export class ApplicantDetail implements OnInit {
       brideAddress: app.bride?.prmtAddr || app.bride?.presAddr || '',
       dom: app.dom || '',
       pom: app.pom || '',
-      groomSdoReport: app.groom?.status ?? app.groom?.sdoReport ?? '',
+      groomSdoReport: app.groom?.sdoReport ?? '',
       groomSdoRepDt: app.groom?.sdoRepDt || '',
-      brideSdoReport: app.bride?.status ?? app.bride?.sdoReport ?? '',
+      groomSpReport: app.groom?.spReport ?? '',
+      groomSpRepDt: app.groom?.spRepDt || '',
+      brideSdoReport: app.bride?.sdoReport ?? '',
       brideSdoRepDt: app.bride?.sdoRepDt || '',
+      brideSpReport: app.bride?.spReport ?? '',
+      brideSpRepDt: app.bride?.spRepDt || '',
       ambNocStatus: app.ambNocStatus || '',
-      ambNocDt: app.ambNocDt || ''
+      ambNocDt: app.ambNocDt || '',
+      status: app.status || '',
+      statusReason: app.statusReason || '',
+      dispatchNo: app.dispatchNo || '',
+      dispatchDate: app.dispatchDate || '',
+      issuingOfficerCode: app.issuingOfficerCode || '',
+      applCollectionDate: app.applCollectionDate || ''
     });
   }
-
-  onFinalStatusUpdate(): void {
+  buildPayload(): any {
     const rawValues = this.detailForm.getRawValue();
-    const payload = {
-      ...this.applicantData(),
-      applicant: {
+    const applicantPayload = {
         ...(this.applicantData()?.applicant || this.applicantData()),
         groom: {
           ...(this.applicantData()?.applicant?.groom || this.applicantData()?.groom || {}),
-          status: rawValues.groomSdoReport,
-          sdoRepDt: rawValues.groomSdoRepDt
+          sdoReport: rawValues.groomSdoReport,
+          sdoRepDt: rawValues.groomSdoRepDt,
+          spReport: rawValues.groomSpReport,
+          spRepDt: rawValues.groomSpRepDt
         },
         bride: {
           ...(this.applicantData()?.applicant?.bride || this.applicantData()?.bride || {}),
-          status: rawValues.brideSdoReport,
-          sdoRepDt: rawValues.brideSdoRepDt
+          sdoReport: rawValues.brideSdoReport,
+          sdoRepDt: rawValues.brideSdoRepDt,
+          spReport: rawValues.brideSpReport,
+          spRepDt: rawValues.brideSpRepDt
         },
         ambNocStatus: rawValues.ambNocStatus,
-        ambNocDt: rawValues.ambNocDt
-      }
+        ambNocDt: rawValues.ambNocDt,
+        status: rawValues.status,
+        statusReason: rawValues.statusReason,
+        dispatchNo: rawValues.dispatchNo,
+        dispatchDate: rawValues.dispatchDate,
+        issuingOfficerCode: rawValues.issuingOfficerCode,
+        applCollectionDate: rawValues.applCollectionDate
     };
-    console.log('Final Status Update Payload:', payload);
+    const payload = {
+      ...this.applicantWholeData(),
+      applicant: applicantPayload
+    }
+    return payload;
+  }
+  onStatusUpdate(): void {    
+    this.modal.set(true);
+  }
+  onFinalStatusUpdate(): void {
+    this.modal.set(false);
+    const payload = this.buildPayload();
+    this.applicantService.updateApplicant(payload.id.compCode, payload.id.dateOfApplication, payload).subscribe({
+      next: (res) => {
+        console.log('Final Status updated successfully', res);
+        this.fetchDetail(payload.id.compCode, payload.id.dateOfApplication);
+      },
+      error: (err) => {
+        console.error('Error updating final status', err);
+      }
+    });
+    console.log('Final Status updated successfully', payload);
     alert('Final Status updated successfully!');
   }
 }
