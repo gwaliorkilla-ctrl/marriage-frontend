@@ -27,6 +27,7 @@
     }
   </div>
   }
+
   <form [formGroup]="registrationForm">
 
     <!-- Application Header Box -->
@@ -40,7 +41,7 @@
           <div class="col-md-3">
             <label class="form-label small fw-semibold required-asterisk">District Name</label>
             <select formControlName="districtName" class="form-select form-select-sm">
-              <option value="1723">Indore</option>
+              <option [value]="1723">Indore</option>
             </select>
           </div>
           <div class="col-md-3">
@@ -49,13 +50,13 @@
               [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-3">
-            <label class="form-label small fw-semibold">Due Date</label>
-            <input type="text" formControlName="dueDate" class="form-control form-control-sm" bsDatepicker
+            <label class="form-label small fw-semibold required-asterisk">Date Of Marriage</label>
+            <input type="text" formControlName="dateOfMarriage" class="form-control form-control-sm" bsDatepicker
               [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-3">
-            <label class="form-label small fw-semibold required-asterisk">Date Of Marriage</label>
-            <input type="text" formControlName="dateOfMarriage" class="form-control form-control-sm" bsDatepicker
+            <label class="form-label small fw-semibold">Due Date</label>
+            <input type="text" formControlName="dueDate" class="form-control form-control-sm" bsDatepicker
               [bsConfig]="{ containerClass: 'theme-dark-blue', dateInputFormat: 'YYYY-MM-DD', adaptivePosition: true }">
           </div>
           <div class="col-md-4">
@@ -89,6 +90,29 @@
         </div>
       </div>
     </div>
+
+    <!-- Clickable Inline Validation Banner -->
+    @if (validationErrors().length > 0) {
+    <div class="alert alert-danger shadow-sm border-0 rounded-3 mb-3" role="alert">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong class="small">Please fix the following fields ({{ validationErrors().length }}):</strong>
+        <button type="button" class="btn-close btn-sm" aria-label="Close"
+          (click)="validationErrors.set([])"></button>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        @for (err of validationErrors(); track err.controlName) {
+        <button type="button" class="btn btn-sm btn-outline-danger bg-white text-start"
+          (click)="focusField(err)">
+          <span class="fw-semibold">{{ err.label }}</span>
+          <span class="text-muted small"> — {{ err.reason }}</span>
+          @if (err.tab !== undefined) {
+          <span class="badge bg-danger-subtle text-danger ms-1">Tab {{ err.tab + 1 }}</span>
+          }
+        </button>
+        }
+      </div>
+    </div>
+    }
 
     <!-- Navigation Tabs -->
     <ul class="nav nav-pills nav-fill mb-3 bg-white p-2 rounded-3 shadow-sm border">
@@ -213,7 +237,8 @@
           </div>
         </div>
       </div>
-      @if(currentCertificateCode()=="47"){
+
+      @if (currentCertificateCode() === '10') {
       <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Groom</div>
       <div class="card-body p-4">
         <div class="row g-3 mb-4">
@@ -343,7 +368,8 @@
           </div>
         </div>
       </div>
-      @if(currentCertificateCode()=="47"){
+
+      @if (currentCertificateCode() === '10') {
       <div class="card-header bg-light border-bottom fw-bold text-navy py-2">Affidavit from Bride</div>
       <div class="card-body p-4">
         <div class="row g-3 mb-4">
@@ -397,7 +423,7 @@
         <div class="row g-4 mb-4">
 
           <!-- Priest Details -->
-          @if(currentCertificateCode()=="47"){
+          @if (currentCertificateCode() === '10') {
           <div class="col-md-6">
             <div class="border rounded-3 p-3 h-100 bg-light">
               <h6 class="fw-bold text-navy fs-7 mb-3">Priest Detail</h6>
@@ -425,6 +451,7 @@
             </div>
           </div>
           }
+
           <!-- Challan Details -->
           <div class="col-md-6">
             <div class="border rounded-3 p-3 h-100 bg-light">
@@ -501,37 +528,32 @@
     <!-- Bottom Action Toolbar -->
     <div class="card shadow-sm border-0 rounded-3 bg-light p-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <!-- <button type="button" class="btn btn-outline-secondary btn-sm px-3" (click)="onPrintReceipt()">
-          PRINT RECEIPT
-        </button> -->
-
         <div class="d-flex gap-2">
-          <!-- ADD: Disabled if Computer Code is NOT empty -->
           <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" [disabled]="hasComputerCode()"
             (click)="onAdd()">
             ADD
           </button>
 
-          <!-- SAVE: Disabled if Computer Code IS empty -->
           <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" [disabled]="!hasComputerCode()"
             (click)="onSave()">
             SAVE
           </button>
 
-          <!-- DELETE: Disabled if Computer Code IS empty, prompts confirmation -->
           <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" [disabled]="!hasComputerCode()"
             (click)="onDelete()">
             DELETE
           </button>
+
           <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onClearForm()">
             CLEAR
           </button>
+
           <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onExit()">
             EXIT
           </button>
-
         </div>
-        @if(modal()) {
+
+        @if (modal()) {
         <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
           <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content p-4 bg-light rounded-3 shadow">
@@ -548,7 +570,7 @@
                   </button>
                 </div>
 
-                @if(currentCertificateCode()=="47") {
+                @if (currentCertificateCode() === '10') {
                 <div class="col-12">
                   <button type="button" class="btn btn-gov-primary btn-sm px-3"
                     (click)="onPrintDocument('Application Form')" [disabled]="!hasComputerCode()">
@@ -557,8 +579,7 @@
                 </div>
                 }
 
-
-                @if(registrationForm.get('groomPermanentDistrict')?.value?.trim() !== 'Indore') {
+                @if (registrationForm.get('groomPermanentDistrict')?.value?.trim() !== 'Indore') {
                 <div class="col-12">
                   <button type="button" class="btn btn-gov-primary btn-sm px-3"
                     (click)="onPrintDocument('Groom  outside indore collector')" [disabled]="!hasComputerCode()">
@@ -567,8 +588,7 @@
                 </div>
                 }
 
-
-                @if(registrationForm.get('bridePermanentDistrict')?.value?.trim() !== 'Indore') {
+                @if (registrationForm.get('bridePermanentDistrict')?.value?.trim() !== 'Indore') {
                 <div class="col-12">
                   <button type="button" class="btn btn-gov-primary btn-sm px-3"
                     (click)="onPrintDocument('Bride outside indore collector')" [disabled]="!hasComputerCode()">
@@ -576,12 +596,14 @@
                   </button>
                 </div>
                 }
+
                 <div class="col-12">
                   <button type="button" class="btn btn-gov-primary btn-sm px-3"
                     (click)="onPrintDocument('Letter to parents')" [disabled]="!hasComputerCode()">
                     Letter to Parents
                   </button>
                 </div>
+
                 <div class="col-12">
                   <button type="button" class="btn btn-gov-primary btn-sm px-3"
                     (click)="onPrintDocument('Sdo Sp Report')" [disabled]="!hasComputerCode()">
@@ -593,6 +615,7 @@
           </div>
         </div>
         }
+
         <button type="button" class="btn btn-gov-primary btn-sm px-3" (click)="modal.set(true)"
           [disabled]="!hasComputerCode()">
           DOWNLOAD DOCUMENTS

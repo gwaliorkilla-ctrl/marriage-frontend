@@ -1,4 +1,4 @@
-@if (isOpen()) {
+@if (isOpen() && authService.isLoggedIn()) {
 <div class="sidebar-container bg-white border-end">
   
   <ul class="nav nav-pills list-container p-2 gap-1 mb-auto">

@@ -26,8 +26,12 @@
 }
 
 .service-header-item {
-  background-color: #ffffff;
-  border-left: 4px solid #ced4da ;
+  background-color: #e9ecef !important;
+  border-color: #adb5bd !important;
+  border-left: 4px solid #adb5bd !important;
+  color: #495057 !important;
+  box-shadow: none !important;
+  opacity: 0.9;
   transition: all 0.2s ease-in-out;
   min-height: 48px; /* Compact height control */
 }

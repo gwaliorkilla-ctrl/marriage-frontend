@@ -60,7 +60,9 @@ export class ApplicantDetail implements OnInit {
     dispatchNo: [''],
     dispatchDate: [''],
     issuingOfficerCode: [''],
-    applCollectionDate: ['']
+    applCollectionDate: [''],
+    pageNo: [''],
+    volumeNo: ['']
   });
 
   // Check if groom is NRI based on nationality or affidavit nationality
@@ -109,6 +111,7 @@ export class ApplicantDetail implements OnInit {
       }
     });
   }
+
   fetchOfficers(): void {
     this.officerService.getOfficers().subscribe({
       next: (response: Officer[] | any[]) => {
@@ -125,6 +128,7 @@ export class ApplicantDetail implements OnInit {
       }
     });
   }
+
   patchForm(app: any): void {
     this.detailForm.patchValue({
       compCode: app.id?.compCode || '',
@@ -147,63 +151,105 @@ export class ApplicantDetail implements OnInit {
       brideSpRepDt: app.bride?.spRepDt || '',
       ambNocStatus: app.ambNocStatus || '',
       ambNocDt: app.ambNocDt || '',
-      status: app.status || '',
+      status: app.status ?? '',
       statusReason: app.statusReason || '',
       dispatchNo: app.dispatchNo || '',
       dispatchDate: app.dispatchDate || '',
-      issuingOfficerCode: app.issuingOfficerCode || '',
-      applCollectionDate: app.applCollectionDate || ''
+      issuingOfficerCode: app.issuingOfficerCode ?? '',
+      applCollectionDate: app.applCollectionDate || '',
+      pageNo: app.pageNo || '',
+      volumeNo: app.volumeNo || ''
     });
   }
+
+  private extractCodeList(items: any[] | null | undefined): string[] {
+    if (!Array.isArray(items)) return [];
+    return items
+      .map((item) => {
+        if (typeof item === 'string' || typeof item === 'number') {
+          return String(item);
+        }
+        return item?.id?.documentCd ?? item?.documentCd ?? item?.code ?? '';
+      })
+      .map((val) => String(val).trim())
+      .filter((val) => val.length > 0);
+  }
+
+  private toNullableNumber(val: unknown): number | null {
+    if (val === null || val === undefined || val === '') return null;
+    const num = Number(val);
+    return Number.isNaN(num) ? null : num;
+  }
+
   buildPayload(): any {
     const rawValues = this.detailForm.getRawValue();
+    const wholeData = this.applicantWholeData() || {};
+    const existingApp = this.applicantData()?.applicant || this.applicantData() || {};
+
+    const pageStr = String(rawValues.pageNo ?? '').trim();
+    const volStr = String(rawValues.volumeNo ?? '').trim();
+    const builtDispatchNo =
+      pageStr || volStr ? `Pg ${pageStr} Vol ${volStr}`.trim() : (rawValues.dispatchNo || '');
+
     const applicantPayload = {
-        ...(this.applicantData()?.applicant || this.applicantData()),
-        groom: {
-          ...(this.applicantData()?.applicant?.groom || this.applicantData()?.groom || {}),
-          sdoReport: rawValues.groomSdoReport,
-          sdoRepDt: rawValues.groomSdoRepDt,
-          spReport: rawValues.groomSpReport,
-          spRepDt: rawValues.groomSpRepDt
-        },
-        bride: {
-          ...(this.applicantData()?.applicant?.bride || this.applicantData()?.bride || {}),
-          sdoReport: rawValues.brideSdoReport,
-          sdoRepDt: rawValues.brideSdoRepDt,
-          spReport: rawValues.brideSpReport,
-          spRepDt: rawValues.brideSpRepDt
-        },
-        ambNocStatus: rawValues.ambNocStatus,
-        ambNocDt: rawValues.ambNocDt,
-        status: rawValues.status,
-        statusReason: rawValues.statusReason,
-        dispatchNo: rawValues.dispatchNo,
-        dispatchDate: rawValues.dispatchDate,
-        issuingOfficerCode: rawValues.issuingOfficerCode,
-        applCollectionDate: rawValues.applCollectionDate
+      ...existingApp,
+      groom: {
+        ...(existingApp.groom || {}),
+        sdoReport: rawValues.groomSdoReport,
+        sdoRepDt: rawValues.groomSdoRepDt,
+        spReport: rawValues.groomSpReport,
+        spRepDt: rawValues.groomSpRepDt
+      },
+      bride: {
+        ...(existingApp.bride || {}),
+        sdoReport: rawValues.brideSdoReport,
+        sdoRepDt: rawValues.brideSdoRepDt,
+        spReport: rawValues.brideSpReport,
+        spRepDt: rawValues.brideSpRepDt
+      },
+      ambNocStatus: rawValues.ambNocStatus,
+      ambNocDt: rawValues.ambNocDt,
+      status: this.toNullableNumber(rawValues.status) ?? 0,
+      statusReason: rawValues.statusReason,
+      dispatchNo: builtDispatchNo,
+      dispatchDate: rawValues.dispatchDate,
+      issuingOfficerCode: this.toNullableNumber(rawValues.issuingOfficerCode),
+      applCollectionDate: rawValues.applCollectionDate,
+      pageNo: pageStr,
+      volumeNo: volStr
     };
-    const payload = {
-      ...this.applicantWholeData(),
-      applicant: applicantPayload
-    }
-    return payload;
+
+    return {
+      ...wholeData,
+      applicant: applicantPayload,
+      documentCodes: this.extractCodeList(wholeData.documentCodes),
+      missingDocumentCodes: this.extractCodeList(wholeData.missingDocumentCodes)
+    };
   }
-  onStatusUpdate(): void {    
+
+  onStatusUpdate(): void {
     this.modal.set(true);
   }
+
   onFinalStatusUpdate(): void {
     this.modal.set(false);
     const payload = this.buildPayload();
-    this.applicantService.updateApplicant(payload.id.compCode, payload.id.dateOfApplication, payload).subscribe({
+    const compCode = payload.applicant?.id?.compCode;
+    const rawDate = String(payload.applicant?.id?.dateOfApplication ?? '');
+    const year = rawDate.length >= 4 ? rawDate.substring(0, 4) : rawDate;
+
+    console.log('Update payload:', JSON.stringify(payload, null, 2));
+
+    this.applicantService.updateApplicant(compCode, year, payload).subscribe({
       next: (res) => {
         console.log('Final Status updated successfully', res);
-        this.fetchDetail(payload.id.compCode, payload.id.dateOfApplication);
+        alert('Final Status updated successfully!');
+        this.fetchDetail(compCode, year);
       },
       error: (err) => {
         console.error('Error updating final status', err);
+        alert('Failed to update status. Check console/network logs.');
       }
     });
-    console.log('Final Status updated successfully', payload);
-    alert('Final Status updated successfully!');
   }
 }

@@ -4,7 +4,7 @@ import { Injectable, signal } from '@angular/core';
   providedIn: 'root'
 })
 export class LayoutService {
-  isSidebarOpen = signal<boolean>(false);
+  isSidebarOpen = signal<boolean>(true);
 
   toggleSidebar() {
     this.isSidebarOpen.update(open => !open);

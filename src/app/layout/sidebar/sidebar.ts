@@ -16,6 +16,6 @@ export class Sidebar {
   authService = inject(AuthService);
   isOpen = this.layoutService.isSidebarOpen;
   onNavClick() {
-    this.layoutService.closeSidebar();
+    // this.layoutService.closeSidebar();
   }
 }
