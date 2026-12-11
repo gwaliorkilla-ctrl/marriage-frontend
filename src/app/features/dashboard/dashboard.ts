@@ -35,4 +35,8 @@ export class Dashboard implements OnInit {
   applyForCertificate(code: string): void {
     this.router.navigate(['/apply', code]);
   }
+
+  navigateTo(path: string): void {
+    this.router.navigate([path]);
+  }
 }

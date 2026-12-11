@@ -1,17 +1,63 @@
 @if (isOpen() && authService.isLoggedIn()) {
-<div class="sidebar-container bg-white border-end">
-  
-  <ul class="nav nav-pills list-container p-2 gap-1 mb-auto">
+<div class="sidebar-container bg-white border-end overflow-auto">
+  <div class="p-2">
+    <div class="sidebar-section-label px-2 pt-1 pb-1">Services</div>
+    <ul class="nav nav-pills list-container gap-1 mb-3">
       <li class="nav-item">
         <a routerLink="/home" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
-          <span>📄</span> Home
+          <span>🏛️</span> Home
         </a>
       </li>
       <li class="nav-item">
-      <a routerLink="/status" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
-        <span>📄</span> Status
-      </a>
-    </li>
-  </ul>
+        <a routerLink="/status" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>📄</span> Marriage Status
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/arms-registration" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>🛡️</span> Arms Registration
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/arms-status" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>📋</span> Arms Status
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-section-label px-2 pt-2 pb-1 border-top">Master Data</div>
+    <ul class="nav nav-pills list-container gap-1 mb-auto">
+      <li class="nav-item">
+        <a routerLink="/masters/officers" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>👤</span> Officers
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/masters/police-stations" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>🚓</span> Police Stations
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/masters/tehsils" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>🗺️</span> Tehsils
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/masters/villages" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>🏘️</span> Villages
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/masters/users" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>🔑</span> Users
+        </a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/masters/documents" routerLinkActive="active" (click)="onNavClick()" class="nav-link d-flex gap-2">
+          <span>📑</span> Documents
+        </a>
+      </li>
+    </ul>
+  </div>
 </div>
 }

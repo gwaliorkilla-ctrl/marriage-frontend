@@ -1,0 +1,431 @@
+<div class="container-fluid py-3 px-lg-4" style="max-width: 1400px;">
+
+  <!-- Top Search & Filter Card -->
+  <form [formGroup]="searchForm" (ngSubmit)="onSearch(true)">
+    <div class="card shadow-sm border-0 rounded-3 mb-3">
+      <div class="card-header bg-navy text-white py-2 px-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold fs-6">Arms Licence Status & Management (शस्त्र लायसेन्स स्थिति एवं अद्यतन)</h5>
+        <button type="button" class="btn btn-sm bg-gold text-dark fw-semibold py-0 px-3" (click)="onAdd()">
+          + New Arms Application
+        </button>
+      </div>
+
+      <div class="card-body p-3 bg-light">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">आवेदक का नाम (Applicant Name)</label>
+            <input type="text" formControlName="name" class="form-control form-control-sm" placeholder="Applicant name...">
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">पिता का नाम (Father Name)</label>
+            <input type="text" formControlName="fatherName" class="form-control form-control-sm" placeholder="Father name...">
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">आवेदक का पता (Address)</label>
+            <input type="text" formControlName="address" class="form-control form-control-sm" placeholder="Address...">
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">नडाल एलिस फाइल नं० (NDAL File No.)</label>
+            <input type="text" formControlName="fileNo" class="form-control form-control-sm" placeholder="File No...">
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">Comp. Code and Year</label>
+            <div class="row g-1">
+              <div class="col-7">
+                <input type="text" formControlName="compCode" class="form-control form-control-sm" placeholder="Comp Code">
+              </div>
+              <div class="col-5">
+                <input type="text" formControlName="year" class="form-control form-control-sm" placeholder="Year">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted mb-1">आवेदन प्राप्ति दिनांक (Application Date)</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white">
+                <input type="checkbox" formControlName="filterByDate" class="form-check-input mt-0">
+              </span>
+              <input type="date" formControlName="applicationDate" class="form-control"
+                [attr.disabled]="!searchForm.get('filterByDate')?.value ? true : null">
+            </div>
+          </div>
+
+          <div class="col-md-5 d-flex gap-2 justify-content-md-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
+              खोजें (SEARCH)
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3" (click)="onResetSearch()">
+              RESET
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- Master-Detail Split Layout (Matches Image 2) -->
+  <div class="row g-3">
+
+    <!-- Left Column: Matching Applications List -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 rounded-3 h-100">
+        <div class="card-header bg-navy text-white py-2 px-3 d-flex justify-content-between align-items-center">
+          <span class="small fw-bold">Applications List</span>
+          <span class="badge bg-gold text-dark">{{ filteredResults().length }}</span>
+        </div>
+
+        <div class="p-2 bg-light border-bottom">
+          <input type="text" class="form-control form-control-sm" placeholder="Filter list by code, name, file no..."
+            [ngModel]="listInlineFilter()" (ngModelChange)="listInlineFilter.set($event)">
+        </div>
+
+        <div class="arms-list-scroll">
+          @if (loading()) {
+            <div class="text-center py-5 text-muted small">
+              <div class="spinner-border spinner-border-sm text-navy me-2" role="status"></div>
+              Searching applications...
+            </div>
+          } @else {
+            <div class="list-group list-group-flush">
+              @for (item of filteredResults(); track (item.id.compCode + '-' + item.id.dateOfApplication)) {
+                <button type="button"
+                  class="list-group-item list-group-item-action py-2 px-3 border-bottom"
+                  [class.active-arms-item]="selectedApplicant()?.id?.compCode === item.id.compCode && selectedApplicant()?.id?.dateOfApplication === item.id.dateOfApplication"
+                  (click)="selectApplicant(item)">
+                  <div class="fw-semibold small text-truncate">
+                    {{ item.id.compCode }} | <span class="kruti-dev-text">{{ item.applicantName }}</span> — <span class="kruti-dev-text">{{ item.applicantFname }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted mt-1" style="font-size: 0.75rem;">
+                    <span>{{ item.id.dateOfApplication }}</span>
+                    @if (item.filenoNdalalis) {
+                      <span>File: {{ item.filenoNdalalis }}</span>
+                    }
+                  </div>
+                </button>
+              } @empty {
+                <div class="text-center py-5 text-muted small">
+                  No matching Arms applications found.
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Selected Applicant Details + Status Panels -->
+    <div class="col-lg-8">
+      <form [formGroup]="detailForm">
+
+        <!-- Applicant Details Card (शस्त्र लायसेन्स) -->
+        <div class="card shadow-sm border-0 rounded-3 mb-3">
+          <div class="card-header bg-light border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-navy small">शस्त्र लायसेन्स (Selected Application Details)</span>
+            @if (selectedApplicant()) {
+              <span class="badge bg-navy text-white">
+                Comp. Code: {{ detailForm.get('compCode')?.value }} / {{ detailForm.get('year')?.value }}
+              </span>
+            } @else {
+              <span class="badge bg-secondary">Select a record from list</span>
+            }
+          </div>
+
+          <div class="card-body p-3">
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">आवेदन प्राप्ति दिनांक</label>
+                <input type="date" formControlName="dateOfApplication" class="form-control form-control-sm bg-light">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">Comp. Code & Year</label>
+                <div class="row g-1">
+                  <div class="col-7">
+                    <input type="text" formControlName="compCode" class="form-control form-control-sm bg-light">
+                  </div>
+                  <div class="col-5">
+                    <input type="text" formControlName="year" class="form-control form-control-sm bg-light">
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">नडाल एलिस फाइल नं०</label>
+                <input type="text" formControlName="filenoNdalalis" class="form-control form-control-sm">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold text-muted mb-1 required-asterisk">आवेदक का नाम</label>
+                <input type="text" formControlName="applicantName" class="form-control form-control-sm kruti-dev-text">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold text-muted mb-1 required-asterisk">पिता / पति का नाम</label>
+                <input type="text" formControlName="applicantFname" class="form-control form-control-sm kruti-dev-text">
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label small fw-semibold text-muted mb-1 required-asterisk">पत्राचार का पता</label>
+                <input type="text" formControlName="applicantAddress" class="form-control form-control-sm kruti-dev-text">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">पुलिस स्टेशन</label>
+                <select formControlName="psCd" class="form-select form-select-sm kruti-dev-text">
+                  <option [ngValue]="null">-- Select --</option>
+                  @for (ps of policeStations(); track ps.psCode) {
+                    <option class="kruti-dev-text" [ngValue]="ps.psCode">
+                      {{ ps.psHindi || ps.psNa || ('PS #' + ps.psCode) }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">व्यवसाय का विवरण (Occupation)</label>
+                <input type="text" formControlName="occupation" class="form-control form-control-sm">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">शस्त्र का प्रकार (Weapon Type)</label>
+                <select formControlName="weapon" class="form-select form-select-sm">
+                  <option value="">-- Select --</option>
+                  @for (w of weaponOptions(); track w) {
+                    <option [value]="w">{{ w }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status & SSP_REPORT_2 Panels -->
+        <div class="row g-3 mb-3">
+
+          <!-- Left: Status Card -->
+          <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+              <div class="card-header bg-light border-bottom fw-bold text-navy py-2 px-3 small">
+                Status
+              </div>
+              <div class="card-body p-3">
+                <div class="row g-2">
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">एस.एस.पी. रिपोर्ट (SSP Report)</label>
+                    <select formControlName="sspFlag" class="form-select form-select-sm">
+                      <option [ngValue]="null">-- Select --</option>
+                      @if (!hasKnownFlag(detailForm.get('sspFlag')?.value)) {
+                        <option [ngValue]="detailForm.get('sspFlag')?.value">Status ({{ detailForm.get('sspFlag')?.value }})</option>
+                      }
+                      @for (opt of flagOptions; track opt.value) {
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">एस.डी.ओ. रिपोर्ट (SDO Report)</label>
+                    <select formControlName="sdoFlag" class="form-select form-select-sm">
+                      <option [ngValue]="null">-- Select --</option>
+                      @if (!hasKnownFlag(detailForm.get('sdoFlag')?.value)) {
+                        <option [ngValue]="detailForm.get('sdoFlag')?.value">Status ({{ detailForm.get('sdoFlag')?.value }})</option>
+                      }
+                      @for (opt of flagOptions; track opt.value) {
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">कलेक्टर रिपोर्ट (Collector Report)</label>
+                    <select formControlName="dmFlag" class="form-select form-select-sm">
+                      <option [ngValue]="null">-- Select --</option>
+                      @if (!hasKnownFlag(detailForm.get('dmFlag')?.value)) {
+                        <option [ngValue]="detailForm.get('dmFlag')?.value">Status ({{ detailForm.get('dmFlag')?.value }})</option>
+                      }
+                      @for (opt of flagOptions; track opt.value) {
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">राज्य शासन रिपोर्ट (State Govt Report)</label>
+                    <select formControlName="govtFlag" class="form-select form-select-sm">
+                      <option [ngValue]="null">-- Select --</option>
+                      @if (!hasKnownFlag(detailForm.get('govtFlag')?.value)) {
+                        <option [ngValue]="detailForm.get('govtFlag')?.value">Status ({{ detailForm.get('govtFlag')?.value }})</option>
+                      }
+                      @for (opt of flagOptions; track opt.value) {
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">
+                      सभी जावक क्र. एसएसपी / एसडीओ / कलेक्टर / लाय. क्र. आदि
+                    </label>
+                    <textarea formControlName="statusReason" rows="2"
+                      class="form-control form-control-sm text-danger fw-semibold"
+                      placeholder="Enter dispatch numbers / remarks..."></textarea>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">
+                      ए.डी.एम. कार्या. को प्रेषित करने का क्र. एवं दिनांक
+                    </label>
+                    <div class="row g-1 align-items-center">
+                      <div class="col-6">
+                        <input type="text" formControlName="toAdmDispNo" class="form-control form-control-sm"
+                          placeholder="Dispatch No.">
+                      </div>
+                      <div class="col-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text bg-white">
+                            <input type="checkbox" formControlName="hasToAdmDispDt" class="form-check-input mt-0">
+                          </span>
+                          <input type="date" formControlName="toAdmDispDt" class="form-control"
+                            [attr.disabled]="!detailForm.get('hasToAdmDispDt')?.value ? true : null">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: SSP_REPORT_2 Card -->
+          <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+              <div class="card-header bg-light border-bottom fw-bold text-navy py-2 px-3 small">
+                SSP_REPORT_2
+              </div>
+              <div class="card-body p-3">
+                <div class="row g-2">
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">एस.एस.पी. रिपोर्ट 2 (SSP Report 2)</label>
+                    <select formControlName="sspFlag2" class="form-select form-select-sm">
+                      <option [ngValue]="null">-- Select --</option>
+                      @if (!hasKnownFlag(detailForm.get('sspFlag2')?.value)) {
+                        <option [ngValue]="detailForm.get('sspFlag2')?.value">Status ({{ detailForm.get('sspFlag2')?.value }})</option>
+                      }
+                      @for (opt of flagOptions; track opt.value) {
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">जावक क्र. एसएसपी (SSP Dispatch No.)</label>
+                    <input type="text" formControlName="fromSspRef2" class="form-control form-control-sm"
+                      placeholder="SSP Reference / Dispatch No.">
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">एसएसपी जावक दि. (SSP Dispatch Date)</label>
+                    <div class="input-group input-group-sm">
+                      <span class="input-group-text bg-white">
+                        <input type="checkbox" formControlName="hasFromSspDt2" class="form-check-input mt-0">
+                      </span>
+                      <input type="date" formControlName="fromSspDt2" class="form-control"
+                        [attr.disabled]="!detailForm.get('hasFromSspDt2')?.value ? true : null">
+                    </div>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label small text-muted mb-1">
+                      ए.डी.एम. कार्या. को प्रेषित करने का क्र. एवं दिनांक
+                    </label>
+                    <div class="row g-1 align-items-center">
+                      <div class="col-6">
+                        <input type="text" formControlName="toAdmDispNo2" class="form-control form-control-sm"
+                          placeholder="Dispatch No.">
+                      </div>
+                      <div class="col-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text bg-white">
+                            <input type="checkbox" formControlName="hasToAdmDispDt2" class="form-check-input mt-0">
+                          </span>
+                          <input type="date" formControlName="toAdmDispDt2" class="form-control"
+                            [attr.disabled]="!detailForm.get('hasToAdmDispDt2')?.value ? true : null">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Bottom Action & Handover Bar -->
+        <div class="card shadow-sm border-0 rounded-3 bg-light p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <!-- Left: Handover Date + Print Buttons -->
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div>
+                <label class="form-label small fw-semibold text-muted mb-0 d-block" style="font-size: 0.72rem;">
+                  Case Handover Date
+                </label>
+                <div class="input-group input-group-sm" style="width: 175px;">
+                  <span class="input-group-text bg-white">
+                    <input type="checkbox" formControlName="hasHandoverDate" class="form-check-input mt-0">
+                  </span>
+                  <input type="date" formControlName="applCollectionDate" class="form-control"
+                    [attr.disabled]="!detailForm.get('hasHandoverDate')?.value ? true : null">
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-gov-primary btn-sm px-3 fw-semibold"
+                [disabled]="!selectedApplicant()" (click)="onPrintReport('Acknowledgement slip application')">
+                PRINT RECEIPT
+              </button>
+
+              <button type="button" class="btn btn-outline-dark btn-sm px-3 fw-semibold"
+                [disabled]="!selectedApplicant()" (click)="onPrintReport('Covering for case handover')">
+                COVERING FOR CASE HANDOVER
+              </button>
+            </div>
+
+            <!-- Right: CRUD Action Buttons -->
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" (click)="onAdd()">
+                ADD
+              </button>
+              <button type="button" class="btn btn-success btn-sm px-4 fw-semibold"
+                [disabled]="!selectedApplicant() || saving()" (click)="onSave()">
+                SAVE
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold"
+                [disabled]="!selectedApplicant() || saving()" (click)="onEdit()">
+                EDIT
+              </button>
+              <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold"
+                [disabled]="!selectedApplicant() || saving()" (click)="onDelete()">
+                DELETE
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm px-3" (click)="onCancel()">
+                CANCEL
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm px-3" (click)="onExit()">
+                EXIT
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+</div>

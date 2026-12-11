@@ -6,6 +6,14 @@ import { Dashboard } from './features/dashboard/dashboard';
 import { MarriageRegistration } from './features/marriage-registration/marriage-registration';
 import { ApplicationStatus } from './features/application-status/application-status';
 import { ApplicantDetail } from './features/applicant-detail/applicant-detail';
+import { ArmsRegistration } from './features/arms-registration/arms-registration';
+import { ArmsStatus } from './features/arms-status/arms-status';
+import { OfficersMaster } from './features/masters/officers/officers-master';
+import { PoliceStationsMaster } from './features/masters/police-stations/police-stations-master';
+import { TehsilsMaster } from './features/masters/tehsils/tehsils-master';
+import { VillagesMaster } from './features/masters/villages/villages-master';
+import { UsersMaster } from './features/masters/users/users-master';
+import { DocumentsMaster } from './features/masters/documents/documents-master';
 
 export const routes: Routes = [
   {
@@ -34,8 +42,47 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'arms-registration',
+    component: ArmsRegistration,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'arms-status',
+    component: ArmsStatus,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/officers',
+    component: OfficersMaster,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/police-stations',
+    component: PoliceStationsMaster,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/tehsils',
+    component: TehsilsMaster,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/villages',
+    component: VillagesMaster,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/users',
+    component: UsersMaster,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'masters/documents',
+    component: DocumentsMaster,
+    canActivate: [authGuard],
+  },
+  {
     path: '**',
     redirectTo: '',
   },
 ];
-

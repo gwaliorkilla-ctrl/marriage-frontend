@@ -1,0 +1,90 @@
+<app-master-shell
+  title="Tehsils Master (तहसील मास्टर)"
+  subtitle="Manage tehsils, headquarters, village and panchayat counts"
+  addButtonLabel="+ Add Tehsil"
+  searchPlaceholder="Search by tehsil code, name, HQ name, district code..."
+  [loading]="loading()"
+  [totalCount]="items().length"
+  [filteredCount]="filteredItems().length"
+  [(searchTerm)]="searchTerm"
+  [(pageSize)]="pageSize"
+  [(currentPage)]="currentPage"
+  [(modalOpen)]="modalOpen"
+  [modalTitle]="isEditMode() ? 'Edit Tehsil' : 'Add Tehsil'"
+  [saving]="saving()"
+  (addClick)="openAddModal()"
+  (refreshClick)="loadData()"
+  (resetClick)="onReset()"
+  (modalSave)="onSave()">
+
+  <tr table-head>
+    <th class="py-2 px-3">Tehsil Code</th>
+    <th class="py-2 px-3">Tehsil Name</th>
+    <th class="py-2 px-3">HQ Name</th>
+    <th class="py-2 px-3">District Code</th>
+    <th class="py-2 px-3">State Code</th>
+    <th class="py-2 px-3">Villages</th>
+    <th class="py-2 px-3">Panchayats</th>
+    <th class="py-2 px-3 text-end">Actions</th>
+  </tr>
+
+  <ng-container table-body>
+    @for (item of paginatedItems(); track item.tehsilCode) {
+      <tr>
+        <td class="px-3 fw-semibold">{{ item.tehsilCode }}</td>
+        <td class="px-3 kruti-dev-text">{{ item.tehsilName || '-' }}</td>
+        <td class="px-3 kruti-dev-text">{{ item.tehsilHqName || '-' }}</td>
+        <td class="px-3">{{ item.districtCode }}</td>
+        <td class="px-3">{{ item.stateCode ?? '-' }}</td>
+        <td class="px-3">{{ item.noofvillages ?? '-' }}</td>
+        <td class="px-3">{{ item.noofpanchayats ?? '-' }}</td>
+        <td class="px-3 text-end text-nowrap">
+          <button type="button" class="btn btn-outline-primary btn-sm me-1 py-0 px-2" (click)="openEditModal(item)">
+            Edit
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" (click)="onDelete(item)">
+            Delete
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="8" class="text-center py-4 text-muted">No tehsils found.</td>
+      </tr>
+    }
+  </ng-container>
+
+  <form modal-body [formGroup]="form">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold required-asterisk">Tehsil Code</label>
+        <input type="number" formControlName="tehsilCode" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold required-asterisk">Tehsil Name</label>
+        <input type="text" formControlName="tehsilName" class="form-control form-control-sm" maxlength="30">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Tehsil HQ Name</label>
+        <input type="text" formControlName="tehsilHqName" class="form-control form-control-sm" maxlength="50">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold required-asterisk">District Code</label>
+        <input type="number" formControlName="districtCode" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">State Code</label>
+        <input type="number" formControlName="stateCode" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">No. of Villages</label>
+        <input type="number" formControlName="noofvillages" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">No. of Panchayats</label>
+        <input type="number" formControlName="noofpanchayats" class="form-control form-control-sm">
+      </div>
+    </div>
+  </form>
+
+</app-master-shell>

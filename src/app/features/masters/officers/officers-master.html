@@ -1,0 +1,115 @@
+<app-master-shell
+  title="Officers Master (अधिकारी मास्टर)"
+  subtitle="Manage district, marriage, and issuing officers"
+  addButtonLabel="+ Add Officer"
+  searchPlaceholder="Search by code, officer name, designation, department..."
+  [loading]="loading()"
+  [totalCount]="items().length"
+  [filteredCount]="filteredItems().length"
+  [(searchTerm)]="searchTerm"
+  [(pageSize)]="pageSize"
+  [(currentPage)]="currentPage"
+  [(modalOpen)]="modalOpen"
+  [modalTitle]="isEditMode() ? 'Edit Officer' : 'Add Officer'"
+  [saving]="saving()"
+  (addClick)="openAddModal()"
+  (refreshClick)="loadData()"
+  (resetClick)="onReset()"
+  (modalSave)="onSave()">
+
+  <div extra-filters class="col-md-3">
+    <label class="form-label small fw-semibold text-muted mb-1">Active Status</label>
+    <select class="form-select form-select-sm bg-white" [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+      <option value="ALL">All</option>
+      <option value="Y">Active (Y)</option>
+      <option value="N">Inactive (N)</option>
+    </select>
+  </div>
+
+  <tr table-head>
+    <th class="py-2 px-3">Code</th>
+    <th class="py-2 px-3">Officer Name</th>
+    <th class="py-2 px-3">Designation</th>
+    <th class="py-2 px-3">Department</th>
+    <th class="py-2 px-3">Priority</th>
+    <th class="py-2 px-3">Active</th>
+    <th class="py-2 px-3 text-end">Actions</th>
+  </tr>
+
+  <ng-container table-body>
+    @for (item of paginatedItems(); track item.officerCode) {
+      <tr>
+        <td class="px-3 fw-semibold">{{ item.officerCode }}</td>
+        <td class="px-3 kruti-dev-text fs-5">{{ item.officerName || '-' }}</td>
+        <td class="px-3">{{ item.desigCode || '-' }}</td>
+        <td class="px-3">{{ item.department || '-' }}</td>
+        <td class="px-3">{{ item.priority ?? '-' }}</td>
+        <td class="px-3">
+          @if (item.currentYn === 'Y') {
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Y</span>
+          } @else {
+            <span class="badge bg-secondary-subtle text-secondary border">{{ item.currentYn || 'N' }}</span>
+          }
+        </td>
+        <td class="px-3 text-end text-nowrap">
+          <button type="button" class="btn btn-outline-primary btn-sm me-1 py-0 px-2" (click)="openEditModal(item)">
+            Edit
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" (click)="onDelete(item)">
+            Delete
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7" class="text-center py-4 text-muted">No officers found.</td>
+      </tr>
+    }
+  </ng-container>
+
+  <form modal-body [formGroup]="form">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold required-asterisk">Officer Code</label>
+        <input type="text" formControlName="officerCode" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold required-asterisk">Officer Name (KrutiDev)</label>
+        <input type="text" formControlName="officerName" class="form-control form-control-sm kruti-dev-text fs-5">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Designation Code</label>
+        <input type="text" formControlName="desigCode" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Department</label>
+        <input type="text" formControlName="department" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold required-asterisk">Current Active (Y/N)</label>
+        <select formControlName="currentYn" class="form-select form-select-sm">
+          <option value="Y">Yes (Y)</option>
+          <option value="N">No (N)</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Samadhan Centre</label>
+        <input type="text" formControlName="samCentreCd" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Priority</label>
+        <input type="number" formControlName="priority" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">From Date</label>
+        <input type="date" formControlName="fromDate" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">To Date</label>
+        <input type="date" formControlName="toDate" class="form-control form-control-sm">
+      </div>
+    </div>
+  </form>
+
+</app-master-shell>

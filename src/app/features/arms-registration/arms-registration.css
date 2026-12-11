@@ -1,0 +1,13 @@
+.fs-7 {
+  font-size: 0.85rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #0a2540;
+  box-shadow: 0 0 0 0.2rem rgba(10, 37, 64, 0.15);
+}
+
+.form-check-label {
+  cursor: pointer;
+}

@@ -1,0 +1,82 @@
+<app-master-shell
+  title="Users Master (उपयोगकर्ता मास्टर)"
+  subtitle="Manage portal login accounts, window access, and login counts"
+  addButtonLabel="+ Add User"
+  searchPlaceholder="Search by username, window, modified by..."
+  [loading]="loading()"
+  [totalCount]="items().length"
+  [filteredCount]="filteredItems().length"
+  [(searchTerm)]="searchTerm"
+  [(pageSize)]="pageSize"
+  [(currentPage)]="currentPage"
+  [(modalOpen)]="modalOpen"
+  [modalTitle]="isEditMode() ? 'Edit User' : 'Add User'"
+  [saving]="saving()"
+  (addClick)="openAddModal()"
+  (refreshClick)="loadData()"
+  (resetClick)="onReset()"
+  (modalSave)="onSave()">
+
+  <tr table-head>
+    <th class="py-2 px-3">Username</th>
+    <th class="py-2 px-3">Window / Role</th>
+    <th class="py-2 px-3">Login Count</th>
+    <th class="py-2 px-3">Modified By</th>
+    <th class="py-2 px-3">Last Activity Date</th>
+    <th class="py-2 px-3 text-end">Actions</th>
+  </tr>
+
+  <ng-container table-body>
+    @for (item of paginatedItems(); track item.username) {
+      <tr>
+        <td class="px-3 fw-semibold">{{ item.username }}</td>
+        <td class="px-3">{{ item.mwindow || '-' }}</td>
+        <td class="px-3">
+          <span class="badge bg-light text-dark border">{{ item.noLogged ?? 0 }}</span>
+        </td>
+        <td class="px-3">{{ item.muser || '-' }}</td>
+        <td class="px-3">{{ item.mdate || '-' }}</td>
+        <td class="px-3 text-end text-nowrap">
+          <button type="button" class="btn btn-outline-secondary btn-sm me-1 py-0 px-2"
+            (click)="onResetLoginCount(item)" title="Reset login count to 0">
+            Reset Count
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-sm me-1 py-0 px-2" (click)="openEditModal(item)">
+            Edit
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" (click)="onDelete(item)">
+            Delete
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="6" class="text-center py-4 text-muted">No users found.</td>
+      </tr>
+    }
+  </ng-container>
+
+  <form modal-body [formGroup]="form">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold required-asterisk">Username</label>
+        <input type="text" formControlName="username" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold" [class.required-asterisk]="!isEditMode()">
+          Password {{ isEditMode() ? '(leave blank to keep unchanged)' : '' }}
+        </label>
+        <input type="password" formControlName="pass" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Window / Access Group</label>
+        <input type="text" formControlName="mwindow" class="form-control form-control-sm" placeholder="e.g. ADMIN / 1">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Login Count</label>
+        <input type="number" formControlName="noLogged" class="form-control form-control-sm">
+      </div>
+    </div>
+  </form>
+
+</app-master-shell>
